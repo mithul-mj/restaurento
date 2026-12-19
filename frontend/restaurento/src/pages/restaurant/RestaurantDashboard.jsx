@@ -1,242 +1,340 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
-    CalendarDays,
-    Clock,
-    DollarSign,
-    TrendingUp,
-    Coins
-} from 'lucide-react';
+  CalendarDays,
+  Clock,
+  TrendingUp,
+  Coins,
+  Calendar,
+  BarChart3,
+  UtensilsCrossed,
+} from "lucide-react";
 import {
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
-    AreaChart,
-    Area,
-    BarChart,
-    Bar,
-    Cell
-} from 'recharts';
-import { useRestaurantDashboard } from '../../hooks/useRestaurantDashboard';
-import PageLoader from '../../components/PageLoader';
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  Cell,
+} from "recharts";
+import { useRestaurantDashboard } from "../../hooks/useRestaurantDashboard";
+import Loader from "../../components/Loader";
+import PageHeader from "../../components/ui/PageHeader";
+import StatCard from "../../components/ui/StatCard";
+import Select from "../../components/ui/Select";
+import Card from "../../components/ui/Card";
 
-const RestaurantDashboard = () => {
-    const [timeframe, setTimeframe] = useState('thisMonth');
-    const { data: dashboardData, isLoading } = useRestaurantDashboard(timeframe);
+const TIMEFRAME_OPTIONS = [
+  { value: "thisWeek", label: "Weekly" },
+  { value: "thisMonth", label: "Monthly" },
+  { value: "thisYear", label: "Yearly" },
+];
 
-    if (isLoading) return <PageLoader />;
-
-    const stats = dashboardData?.data?.metrics || {};
-    const trend = dashboardData?.data?.trend || [];
-    const topDishes = dashboardData?.data?.topDishes || [];
-    const hourlyData = dashboardData?.data?.hourlyWiseBookings || [];
-
-    const formatCurrency = (val) => {
-        return new Intl.NumberFormat('en-IN', {
-            style: 'currency',
-            currency: 'INR',
-            maximumFractionDigits: 0
-        }).format(val);
-    };
-
-    const timeframeMap = {
-        thisWeek: 'Weekly',
-        thisMonth: 'Monthly',
-        thisYear: 'Yearly'
-    };
-
-    return (
-        <div className="space-y-8 animate-in fade-in duration-500 pb-10">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                <div>
-                    <h2 className="text-3xl font-bold text-gray-900 tracking-tight">Welcome back, Chef!</h2>
-                    <p className="text-gray-500 mt-1 font-medium">Monitoring your restaurant's activity for {timeframeMap[timeframe].toLowerCase()}.</p>
-                </div>
-
-                    <div className="relative group">
-                        <div className="flex items-center gap-8 px-5 py-2.5 bg-white border border-gray-200 rounded-2xl shadow-sm transition-all group-hover:border-gray-300">
-                            <span className="text-sm font-bold text-gray-800 whitespace-nowrap">
-                                Timeframe: <span className="text-[#ff5e00] ml-0.5">{timeframe === 'thisWeek' ? 'Weekly' : timeframe === 'thisMonth' ? 'Monthly' : 'Yearly'}</span>
-                            </span>
-                            <CalendarDays size={20} className="text-[#ff5e00]" />
-                        </div>
-                        <select
-                            value={timeframe}
-                            onChange={(e) => setTimeframe(e.target.value)}
-                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                        >
-                            <option value="thisWeek">Weekly</option>
-                            <option value="thisMonth">Monthly</option>
-                            <option value="thisYear">Yearly</option>
-                        </select>
-                    </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                <StatsCard
-                    title={`${timeframeMap[timeframe]} Bookings`}
-                    value={stats.successfulBookings || 0}
-                    subtext="Paid & confirmed orders"
-                    icon={<CalendarDays className="text-blue-500" size={20} />}
-                />
-                <StatsCard
-                    title="Canceled"
-                    value={stats.canceledBookings || 0}
-                    subtext="Refunded or voided"
-                    icon={<Clock className="text-red-500" size={20} />}
-                />
-                <StatsCard
-                    title={`${timeframeMap[timeframe]} Revenue`}
-                    value={formatCurrency(stats.totalRevenue || 0)}
-                    subtext="Net successful earnings"
-                    icon={<TrendingUp className="text-green-500" size={20} />}
-                />
-                <StatsCard
-                    title="Avg. Spend / Order"
-                    value={formatCurrency(stats.averageOrderValue || 0)}
-                    subtext="Average customer value"
-                    icon={<Coins className="text-amber-500" size={20} />}
-                />
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div className="lg:col-span-2 space-y-8">
-                    <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-                        <div className="mb-6">
-                            <h3 className="text-lg font-bold text-gray-800 tracking-tight">Booking Trends</h3>
-                            <p className="text-xs text-gray-400">Activity distribution for the tracked window</p>
-                        </div>
-                        <div className="h-64 w-full pr-4">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart data={trend}>
-                                    <defs>
-                                        <linearGradient id="colorBookings" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="#ff5e00" stopOpacity={0.15} />
-                                            <stop offset="95%" stopColor="#ff5e00" stopOpacity={0} />
-                                        </linearGradient>
-                                    </defs>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
-                                    <XAxis
-                                        dataKey="name"
-                                        axisLine={false}
-                                        tickLine={false}
-                                        tick={{ fill: '#9ca3af', fontSize: 11 }}
-                                        dy={10}
-                                    />
-                                    <YAxis
-                                        axisLine={false}
-                                        tickLine={false}
-                                        tick={{ fill: '#9ca3af', fontSize: 11 }}
-                                        width={30}
-                                    />
-                                    <Tooltip
-                                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                                        cursor={{ stroke: '#ff5e00', strokeWidth: 1 }}
-                                    />
-                                    <Area
-                                        type="monotone"
-                                        dataKey="bookings"
-                                        stroke="#ff5e00"
-                                        strokeWidth={3}
-                                        fillOpacity={1}
-                                        fill="url(#colorBookings)"
-                                        animationDuration={1500}
-                                    />
-                                </AreaChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </div>
-
-                    <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-                        <div className="mb-6">
-                            <h3 className="text-lg font-bold text-gray-800 tracking-tight">Busy Hours (Peak Times)</h3>
-                            <p className="text-xs text-gray-400">Tracked volume to help with staffing recommendations</p>
-                        </div>
-                        <div className="h-56 w-full">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={hourlyData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
-                                    <XAxis 
-                                        dataKey="time" 
-                                        axisLine={false} 
-                                        tickLine={false} 
-                                        tick={{ fill: '#9ca3af', fontSize: 9 }}
-                                        interval={2}
-                                    />
-                                    <YAxis axisLine={false} tickLine={false} tick={{ fill: '#9ca3af', fontSize: 10 }} />
-                                    <Tooltip
-                                        cursor={{ fill: '#f8f9fa' }}
-                                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                                    />
-                                    <Bar dataKey="count" radius={[4, 4, 0, 0]} animationDuration={2000}>
-                                        {hourlyData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={entry.count > 0 ? '#ff5e00' : '#f3f4f6'} fillOpacity={entry.count > 0 ? 0.9 : 1} />
-                                        ))}
-                                    </Bar>
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 overflow-hidden h-fit">
-                    <h3 className="text-lg font-bold text-gray-800 tracking-tight mb-2">Popular Dishes</h3>
-                    <p className="text-xs text-gray-400 mb-6 font-medium">Customer favorites from this window's orders</p>
-                    <div className="space-y-6">
-                        {topDishes.length > 0 ? topDishes.map((dish, i) => (
-                            <div key={i} className="animate-in fade-in slide-in-from-bottom-2 duration-500" style={{ animationDelay: `${i * 100}ms` }}>
-                                <div className="flex justify-between text-sm font-bold mb-2">
-                                    <span className="text-gray-700 truncate mr-2">{dish.name}</span>
-                                    <span className="text-[#ff5e00] shrink-0">{dish.orders} <span className="text-[10px] text-gray-400 uppercase">sold</span></span>
-                                </div>
-                                <div className="w-full bg-gray-50 rounded-full h-1.5 border border-gray-100">
-                                    <div
-                                        className="bg-[#ff5e00] h-1.5 rounded-full transition-all duration-1000 ease-out"
-                                        style={{ width: `${dish.progress}%` }}
-                                    ></div>
-                                </div>
-                            </div>
-                        )) : (
-                            <div className="flex flex-col items-center justify-center h-48 text-center bg-gray-50/50 rounded-xl border border-dashed border-gray-200">
-                                <p className="text-gray-400 text-xs italic">No sales data recorded for this period yet.</p>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
+const TIMEFRAME_META = {
+  thisWeek: { title: "Weekly", noun: "this week" },
+  thisMonth: { title: "Monthly", noun: "this month" },
+  thisYear: { title: "Yearly", noun: "this year" },
 };
 
-const StatsCard = ({ title, value, subtext, icon }) => (
-    <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
-        <div className="flex justify-between items-start mb-4">
-            <div>
-                <p className="text-gray-500 text-sm font-medium">{title}</p>
-                <h3 className="text-3xl font-bold text-gray-900 mt-1">{value}</h3>
-            </div>
-            <div className="p-2 bg-gray-50 rounded-lg">
-                {icon}
-            </div>
-        </div>
-        <p className="text-sm text-gray-400">{subtext}</p>
-    </div>
-);
+const formatCurrency = (val) =>
+  `₹${Number(val || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 
-const StatusBadge = ({ status }) => {
-    const styles = {
-        Confirmed: 'bg-green-100 text-green-700',
-        Pending: 'bg-yellow-100 text-yellow-700',
-        'Check-in': 'bg-blue-100 text-blue-700',
-        Cancelled: 'bg-red-100 text-red-700',
-    };
+const RestaurantDashboard = () => {
+  const [timeframe, setTimeframe] = useState("thisMonth");
+  const { data: dashboardData, isLoading } = useRestaurantDashboard(timeframe);
 
+  if (isLoading && !dashboardData) {
     return (
-        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${styles[status] || 'bg-gray-100 text-gray-600'}`}>
-            {status}
-        </span>
+      <div className="flex justify-center items-center min-h-[55vh]">
+        <Loader size="medium" showText={true} />
+      </div>
     );
+  }
+
+  const stats = dashboardData?.data?.metrics || {};
+  const trend = dashboardData?.data?.trend || [];
+  const topDishes = dashboardData?.data?.topDishes || [];
+  const hourlyData = dashboardData?.data?.hourlyWiseBookings || [];
+  const currentPeriod =
+    TIMEFRAME_META[timeframe] || TIMEFRAME_META.thisMonth;
+
+  const hasTrendData = trend.some((item) => (item.bookings || 0) > 0);
+  const hasHourlyData = hourlyData.some((item) => (item.count || 0) > 0);
+
+  return (
+    <>
+      <PageHeader
+        title="Dashboard"
+        subtitle={`Overview and restaurant activity for ${currentPeriod.noun}.`}
+        actions={
+          <Select
+            value={timeframe}
+            onChange={(val) => setTimeframe(val)}
+            options={TIMEFRAME_OPTIONS}
+            prefix="Timeframe:"
+            icon={Calendar}
+            ariaLabel="Select dashboard timeframe"
+            align="right"
+            className="w-full sm:w-auto"
+          />
+        }
+      />
+
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <StatCard
+          label="Bookings"
+          value={(stats.successfulBookings || 0).toLocaleString("en-IN")}
+          subtext="Paid & confirmed"
+          icon={CalendarDays}
+          tone="blue"
+        />
+        <StatCard
+          label="Canceled"
+          value={(stats.canceledBookings || 0).toLocaleString("en-IN")}
+          subtext="Refunded / voided"
+          icon={Clock}
+          tone="red"
+        />
+        <StatCard
+          label="Revenue"
+          value={formatCurrency(stats.totalRevenue || 0)}
+          subtext="Net earnings"
+          icon={TrendingUp}
+          tone="emerald"
+        />
+        <StatCard
+          label="Avg. Order"
+          value={formatCurrency(stats.averageOrderValue || 0)}
+          subtext="Per order spend"
+          icon={Coins}
+          tone="orange"
+        />
+      </div>
+
+      {/* Primary Analytics Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+        <Card
+          title="Booking Trends"
+          subtitle={`Reservation activity recorded ${currentPeriod.noun}`}
+          className="lg:col-span-7 min-w-0"
+        >
+          {hasTrendData ? (
+            <div className="h-64 w-full min-w-0">
+              <ResponsiveContainer
+                width="100%"
+                height={256}
+                minWidth={0}
+                minHeight={220}
+              >
+                <AreaChart
+                  data={trend}
+                  margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient
+                      id="colorBookings"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="5%"
+                        stopColor="#ff5e00"
+                        stopOpacity={0.14}
+                      />
+                      <stop
+                        offset="95%"
+                        stopColor="#ff5e00"
+                        stopOpacity={0}
+                      />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#f3f4f6"
+                  />
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "#9ca3af", fontSize: 11 }}
+                    dy={8}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    allowDecimals={false}
+                    tick={{ fill: "#9ca3af", fontSize: 11 }}
+                    width={36}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: "10px",
+                      border: "1px solid #e5e7eb",
+                      boxShadow: "0 4px 12px rgba(16, 24, 40, 0.08)",
+                      fontSize: "12px",
+                    }}
+                    cursor={{ stroke: "#ff5e00", strokeWidth: 1 }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="bookings"
+                    stroke="#ff5e00"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#colorBookings)"
+                    isAnimationActive={false}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-64 flex flex-col items-center justify-center text-center">
+              <div className="w-10 h-10 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-400 mb-2.5">
+                <BarChart3 size={18} />
+              </div>
+              <p className="text-sm font-medium text-gray-900">
+                No booking trends yet
+              </p>
+              <p className="text-xs text-gray-500 mt-0.5">
+                No booking activity recorded for {currentPeriod.noun}.
+              </p>
+            </div>
+          )}
+        </Card>
+
+        <Card
+          title="Popular Dishes"
+          subtitle={`Top customer favorites ${currentPeriod.noun}`}
+          className="lg:col-span-5 min-w-0"
+        >
+          {topDishes.length > 0 ? (
+            <div className="space-y-4">
+              {topDishes.map((dish, i) => (
+                <div key={i}>
+                  <div className="flex items-center justify-between gap-2 text-xs sm:text-sm mb-1.5">
+                    <span
+                      className="font-medium text-gray-700 truncate"
+                      title={dish.name}
+                    >
+                      {dish.name}
+                    </span>
+                    <span className="font-semibold text-[#ff5e00] shrink-0 tabular-nums">
+                      {dish.orders}{" "}
+                      <span className="text-[11px] font-medium text-gray-400">
+                        sold
+                      </span>
+                    </span>
+                  </div>
+                  <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+                    <div
+                      className="bg-[#ff5e00] h-full rounded-full transition-all duration-500 ease-out"
+                      style={{ width: `${dish.progress}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="h-64 flex flex-col items-center justify-center text-center">
+              <div className="w-10 h-10 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-400 mb-2.5">
+                <UtensilsCrossed size={18} />
+              </div>
+              <p className="text-sm font-medium text-gray-900">
+                No sales data yet
+              </p>
+              <p className="text-xs text-gray-500 mt-0.5">
+                No dishes ordered for {currentPeriod.noun}.
+              </p>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {/* Full-Width Peak Hours Row */}
+      <Card
+        title="Busy Hours"
+        subtitle="Hourly booking volume to guide kitchen & floor staffing"
+        className="min-w-0"
+      >
+        {hasHourlyData ? (
+          <div className="h-56 w-full min-w-0">
+            <ResponsiveContainer
+              width="100%"
+              height={224}
+              minWidth={0}
+              minHeight={200}
+            >
+              <BarChart
+                data={hourlyData}
+                margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="#f3f4f6"
+                />
+                <XAxis
+                  dataKey="time"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "#9ca3af", fontSize: 10 }}
+                  interval="preserveStartEnd"
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  allowDecimals={false}
+                  tick={{ fill: "#9ca3af", fontSize: 11 }}
+                  width={36}
+                />
+                <Tooltip
+                  cursor={{ fill: "#f9fafb" }}
+                  contentStyle={{
+                    borderRadius: "10px",
+                    border: "1px solid #e5e7eb",
+                    boxShadow: "0 4px 12px rgba(16, 24, 40, 0.08)",
+                    fontSize: "12px",
+                  }}
+                />
+                <Bar
+                  dataKey="count"
+                  radius={[4, 4, 0, 0]}
+                  isAnimationActive={false}
+                >
+                  {hourlyData.map((entry, index) => (
+                    <Cell
+                      key={`cell-${index}`}
+                      fill={entry.count > 0 ? "#ff5e00" : "#f3f4f6"}
+                      fillOpacity={entry.count > 0 ? 0.9 : 1}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <div className="h-56 flex flex-col items-center justify-center text-center">
+            <div className="w-10 h-10 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-400 mb-2.5">
+              <Clock size={18} />
+            </div>
+            <p className="text-sm font-medium text-gray-900">
+              No peak hour data yet
+            </p>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Hourly distribution appears once guests book slots.
+            </p>
+          </div>
+        )}
+      </Card>
+    </>
+  );
 };
 
 export default RestaurantDashboard;

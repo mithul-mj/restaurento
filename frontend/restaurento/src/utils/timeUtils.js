@@ -37,3 +37,18 @@ export const formatDate = (dateString, options = {}) => {
     };
     return new Intl.DateTimeFormat("en-US", defaultOptions).format(new Date(dateString));
 };
+
+export const isPastBooking = (booking) => {
+    if (!booking?.bookingDate) return false;
+    const now = new Date();
+    const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const bookingDay = new Date(booking.bookingDate);
+    const bookingUtc = new Date(Date.UTC(bookingDay.getUTCFullYear(), bookingDay.getUTCMonth(), bookingDay.getUTCDate()));
+
+    if (bookingUtc < todayUtc) return true;
+    if (bookingUtc > todayUtc) return false;
+
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    const endMinutes = booking.slotEndTime ?? booking.slotTime ?? 0;
+    return endMinutes <= currentMinutes;
+};

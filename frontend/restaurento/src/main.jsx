@@ -15,8 +15,23 @@ import STATUS_CODES from "./constants/statusCodes.js";
 import { registerSW } from 'virtual:pwa-register';
 import { HelmetProvider } from "react-helmet-async";
 
-// Register PWA service worker
-registerSW({ immediate: true });
+// Register PWA service worker only in production; in dev, clear stale SW/caches so Vite HMR serves fresh CSS/JS
+if (import.meta.env.PROD) {
+  registerSW({ immediate: true });
+} else if ("serviceWorker" in navigator) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.getRegistrations().then(async (registrations) => {
+    await Promise.all(registrations.map((reg) => reg.unregister()));
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    }
+    if (hadController && !sessionStorage.getItem("dev_sw_cleaned")) {
+      sessionStorage.setItem("dev_sw_cleaned", "1");
+      window.location.reload();
+    }
+  });
+}
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({

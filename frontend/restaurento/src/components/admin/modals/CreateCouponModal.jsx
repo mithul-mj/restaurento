@@ -2,7 +2,8 @@ import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { X } from "lucide-react";
+import AdminModal from "../ui/AdminModal";
+import AdminButton from "../ui/AdminButton";
 
 const couponSchema = z.object({
     code: z.string({ required_error: "Coupon code is required" })
@@ -44,11 +45,11 @@ const CreateCouponModal = ({ isOpen, onClose, onCreate, isCreating, initialData 
         defaultValues: {
             code: "",
             description: "",
-            discountValue: 0,
-            maxDiscountCap: 0,
-            minOrderValue: 0,
+            discountValue: "",
+            maxDiscountCap: "",
+            minOrderValue: "",
             expiryDate: "",
-            usageLimit: 0,
+            usageLimit: "",
             isActive: true
         }
     });
@@ -59,29 +60,27 @@ const CreateCouponModal = ({ isOpen, onClose, onCreate, isCreating, initialData 
                 reset({
                     code: initialData.code || "",
                     description: initialData.description || "",
-                    discountValue: initialData.discountValue || 0,
-                    maxDiscountCap: initialData.maxDiscountCap || 0,
-                    minOrderValue: initialData.minOrderValue || 0,
+                    discountValue: initialData.discountValue || "",
+                    maxDiscountCap: initialData.maxDiscountCap || "",
+                    minOrderValue: initialData.minOrderValue ?? "",
                     expiryDate: initialData.expiryDate ? new Date(initialData.expiryDate).toISOString().split('T')[0] : "",
-                    usageLimit: initialData.usageLimit || 0,
+                    usageLimit: initialData.usageLimit || "",
                     isActive: initialData.isActive ?? true
                 });
             } else {
                 reset({
                     code: "",
                     description: "",
-                    discountValue: 0,
-                    maxDiscountCap: 0,
-                    minOrderValue: 0,
+                    discountValue: "",
+                    maxDiscountCap: "",
+                    minOrderValue: "",
                     expiryDate: "",
-                    usageLimit: 0,
+                    usageLimit: "",
                     isActive: true
                 });
             }
         }
     }, [isOpen, initialData, reset]);
-
-    if (!isOpen) return null;
 
     const onFormSubmit = (data) => {
         // Pre-process date and limits if needed, string dates can usually be submitted straight to express
@@ -89,105 +88,122 @@ const CreateCouponModal = ({ isOpen, onClose, onCreate, isCreating, initialData 
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
-                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
-                    <h2 className="text-lg font-bold text-gray-900">{initialData ? "Edit Coupon" : "Create New Coupon"}</h2>
-                    <button
-                        type="button"
+        <AdminModal
+            isOpen={isOpen}
+            onClose={onClose}
+            maxWidth="lg"
+            title={initialData ? "Edit Coupon" : "Create New Coupon"}
+            subtitle="Configure discount rules, caps, and validity"
+            footer={
+                <div className="flex gap-3">
+                    <AdminButton
+                        variant="secondary"
+                        size="lg"
                         onClick={onClose}
-                        className="p-2 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+                        className="flex-1"
                     >
-                        <X size={20} />
-                    </button>
+                        Cancel
+                    </AdminButton>
+                    <AdminButton
+                        type="submit"
+                        form="coupon-modal-form"
+                        variant="primary"
+                        size="lg"
+                        loading={isCreating}
+                        className="flex-1"
+                    >
+                        {isCreating ? "Saving..." : (initialData ? "Update Coupon" : "Save Coupon")}
+                    </AdminButton>
                 </div>
+            }
+        >
+            <form id="coupon-modal-form" onSubmit={handleSubmit(onFormSubmit)} className="p-5 sm:p-6 space-y-4">
 
-                <form onSubmit={handleSubmit(onFormSubmit)} className="p-6 space-y-6 overflow-y-auto">
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <label className="text-sm font-semibold text-gray-900">Coupon Code</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-gray-700 block">Coupon Code</label>
                             <input
                                 type="text"
                                 placeholder="e.g. SUMMER50"
                                 {...register("code")}
-                                className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/20 focus:border-[#ff5e00] transition-all uppercase"
+                                className="w-full h-10 px-3.5 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/15 focus:border-[#ff5e00] transition-colors uppercase placeholder:normal-case"
                             />
-                            {errors.code && <p className="text-red-500 text-xs mt-1">{errors.code.message}</p>}
+                            {errors.code && <p className="text-red-500 text-xs">{errors.code.message}</p>}
                         </div>
 
-                        <div className="space-y-2">
-                            <label className="text-sm font-semibold text-gray-900">Discount Percentage (%)</label>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-gray-700 block">Discount Percentage (%)</label>
                             <input
                                 type="number"
                                 placeholder="e.g. 20"
                                 {...register("discountValue")}
-                                className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/20 focus:border-[#ff5e00] transition-all"
+                                className="w-full h-10 px-3.5 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/15 focus:border-[#ff5e00] transition-colors"
                             />
-                            {errors.discountValue && <p className="text-red-500 text-xs mt-1">{errors.discountValue.message}</p>}
+                            {errors.discountValue && <p className="text-red-500 text-xs">{errors.discountValue.message}</p>}
                         </div>
                     </div>
 
-                    <div className="space-y-2">
-                        <label className="text-sm font-semibold text-gray-900">Description</label>
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-gray-700 block">Description</label>
                         <textarea
                             placeholder="Brief description of the promotion"
                             {...register("description")}
-                            className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/20 focus:border-[#ff5e00] transition-all min-h-[80px]"
+                            className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/15 focus:border-[#ff5e00] transition-colors min-h-[80px]"
                         ></textarea>
+                        {errors.description && <p className="text-red-500 text-xs">{errors.description.message}</p>}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <label className="text-sm font-semibold text-gray-900">Max Discount Cap (₹)</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-gray-700 block">Max Discount Cap (₹)</label>
                             <input
                                 type="number"
                                 placeholder="e.g. 100"
                                 {...register("maxDiscountCap")}
-                                className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/20 focus:border-[#ff5e00] transition-all"
+                                className="w-full h-10 px-3.5 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/15 focus:border-[#ff5e00] transition-colors"
                             />
-                            {errors.maxDiscountCap && <p className="text-red-500 text-xs mt-1">{errors.maxDiscountCap.message}</p>}
+                            {errors.maxDiscountCap && <p className="text-red-500 text-xs">{errors.maxDiscountCap.message}</p>}
                         </div>
 
-                        <div className="space-y-2">
-                            <label className="text-sm font-semibold text-gray-900">Min Order Value (₹)</label>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-gray-700 block">Min Order Value (₹)</label>
                             <input
                                 type="number"
                                 placeholder="e.g. 500"
                                 {...register("minOrderValue")}
-                                className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/20 focus:border-[#ff5e00] transition-all"
+                                className="w-full h-10 px-3.5 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/15 focus:border-[#ff5e00] transition-colors"
                             />
-                            {errors.minOrderValue && <p className="text-red-500 text-xs mt-1">{errors.minOrderValue.message}</p>}
+                            {errors.minOrderValue && <p className="text-red-500 text-xs">{errors.minOrderValue.message}</p>}
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <label className="text-sm font-semibold text-gray-900">Expiry Date</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-gray-700 block">Expiry Date</label>
                             <input
                                 type="date"
                                 min={new Date().toISOString().split('T')[0]}
                                 {...register("expiryDate")}
-                                className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/20 focus:border-[#ff5e00] transition-all"
+                                className="w-full h-10 px-3.5 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/15 focus:border-[#ff5e00] transition-colors"
                             />
-                            {errors.expiryDate && <p className="text-red-500 text-xs mt-1">{errors.expiryDate.message}</p>}
+                            {errors.expiryDate && <p className="text-red-500 text-xs">{errors.expiryDate.message}</p>}
                         </div>
 
-                        <div className="space-y-2">
-                            <label className="text-sm font-semibold text-gray-900">Usage Limit</label>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-gray-700 block">Usage Limit</label>
                             <input
                                 type="number"
-                                placeholder="e.g. 100 uses total"
+                                placeholder="e.g. 100"
                                 {...register("usageLimit")}
-                                className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/20 focus:border-[#ff5e00] transition-all"
+                                className="w-full h-10 px-3.5 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/15 focus:border-[#ff5e00] transition-colors"
                             />
-                            {errors.usageLimit && <p className="text-red-500 text-xs mt-1">{errors.usageLimit.message}</p>}
+                            {errors.usageLimit && <p className="text-red-500 text-xs">{errors.usageLimit.message}</p>}
                         </div>
                     </div>
 
-                    <div className="flex items-center justify-between p-4 bg-gray-50 border border-gray-200 rounded-xl">
+                    <div className="flex items-center justify-between p-3.5 bg-gray-50/70 border border-gray-200/80 rounded-xl">
                         <div>
-                            <p className="text-sm font-bold text-gray-900">Coupon Status</p>
+                            <p className="text-sm font-medium text-gray-900">Coupon Status</p>
                             <p className="text-xs text-gray-500 mt-0.5">Activate or deactivate immediately</p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
@@ -196,29 +212,11 @@ const CreateCouponModal = ({ isOpen, onClose, onCreate, isCreating, initialData 
                                 className="sr-only peer"
                                 {...register("isActive")}
                             />
-                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-orange-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#ff5e00]"></div>
+                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-[#ff5e00]/25 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#ff5e00]"></div>
                         </label>
                     </div>
-
-                    <div className="flex gap-3 pt-4 border-t border-gray-100">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="flex-1 px-4 py-3 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={isCreating}
-                            className="flex-1 px-4 py-3 text-sm font-semibold text-white bg-[#ff5e00] rounded-xl hover:bg-[#e05200] transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm shadow-orange-200"
-                        >
-                            {isCreating ? "Saving..." : (initialData ? "Update Coupon" : "Save Coupon")}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+            </form>
+        </AdminModal>
     );
 };
 

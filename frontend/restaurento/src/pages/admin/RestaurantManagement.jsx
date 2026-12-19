@@ -1,37 +1,49 @@
 import React, { useState, useEffect } from "react";
-import { useForm, useWatch } from "react-hook-form";
-import {
-  Store,
-  X,
-  Search,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  MapPin,
-  Eye,
-  EyeOff,
-} from "lucide-react";
+import { Store, MapPin, Eye, EyeOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useRestaurants } from "../../hooks/useRestaurants";
 import { showConfirm } from "../../utils/alert";
 import useDebounce from "../../hooks/useDebounce";
 import Loader from "../../components/Loader";
+import AdminPageHeader from "../../components/admin/ui/AdminPageHeader";
+import AdminStatCard from "../../components/admin/ui/AdminStatCard";
+import AdminStatusBadge from "../../components/admin/ui/AdminStatusBadge";
+import AdminPagination from "../../components/admin/ui/AdminPagination";
+import AdminEmptyState from "../../components/admin/ui/AdminEmptyState";
+import AdminSelect from "../../components/admin/ui/AdminSelect";
+import AdminSearchInput from "../../components/admin/ui/AdminSearchInput";
+import AdminTableCard from "../../components/admin/ui/AdminTableCard";
+import AdminButton from "../../components/admin/ui/AdminButton";
+
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest" },
+  { value: "oldest", label: "Oldest" },
+  { value: "a-z", label: "A–Z" },
+  { value: "z-a", label: "Z–A" },
+];
+
+const STATUS_OPTIONS = [
+  { value: "all", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "suspended", label: "Suspended" },
+];
+
+const TABLE_COLUMNS = [
+  { label: "Restaurant & Owner", className: "lg:col-span-5" },
+  { label: "Location", className: "lg:col-span-3" },
+  { label: "Status & Actions", className: "lg:col-span-4", align: "right" },
+];
 
 const RestaurantManagement = () => {
-
-  const { register, control, setValue } = useForm();
-
   const [page, setPage] = useState(1);
-
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 500);
   const [sortBy, setSortBy] = useState("newest");
   const [statusFilter, setStatusFilter] = useState("all");
 
-  const searchValue = useWatch({ control, name: "search", defaultValue: "" });
-  const debouncedSearch = useDebounce(searchValue, 500);
-
   const { data, isLoading, isError, toggleStatus } = useRestaurants({
     page,
-    limit: 6,
+    limit: 8,
     search: debouncedSearch,
     sortBy,
     status: statusFilter,
@@ -41,310 +53,308 @@ const RestaurantManagement = () => {
     setPage(1);
   }, [debouncedSearch, sortBy, statusFilter]);
 
-  if (isLoading) return <div className="flex justify-center items-center min-h-[50vh]"><Loader size="medium" showText={true} /></div>;
-  if (isError) return <p>Error loading restaurants</p>;
+  if (isLoading && !data) {
+    return (
+      <div className="flex justify-center items-center min-h-[55vh]">
+        <Loader size="medium" showText={true} />
+      </div>
+    );
+  }
+  if (isError) {
+    return (
+      <AdminEmptyState
+        icon={Store}
+        title="Unable to load restaurants"
+        description="Please refresh the page or try again in a moment."
+      />
+    );
+  }
 
   const restaurants = data?.data || [];
-  const meta = data?.meta || { totalCount: 0, suspendedCount: 0, currentPage: 1, totalPages: 1 };
-
-
+  const meta = data?.meta || {
+    totalCount: 0,
+    suspendedCount: 0,
+    currentPage: 1,
+    totalPages: 1,
+  };
+  const hasActiveFilters = Boolean(debouncedSearch || statusFilter !== "all");
 
   return (
     <>
-      <div className="mb-8">
-        <h1 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight mb-2">Platform Restaurants</h1>
-        <p className="text-gray-500 font-medium md:text-lg opacity-80">
-          Manage and monitor all active and inactive restaurants.
-        </p>
+      <AdminPageHeader
+        title="Restaurants"
+        subtitle="Manage partner restaurants, onboarding status, and access."
+      />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <AdminStatCard
+          label="Total Restaurants"
+          value={(meta.totalCount || 0).toLocaleString("en-IN")}
+          subtext="All registered restaurant partners"
+          icon={Store}
+          tone="orange"
+        />
+        <AdminStatCard
+          label="Suspended Restaurants"
+          value={(meta.suspendedCount || 0).toLocaleString("en-IN")}
+          subtext="Accounts with temporary restrictions"
+          icon={Store}
+          tone="red"
+        />
       </div>
 
+      {/* Filter Toolbar */}
+      <div className="flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center mb-5">
+        <AdminSearchInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onClear={() => {
+            setSearch("");
+            setPage(1);
+          }}
+          placeholder="Search by restaurant name or email..."
+          ariaLabel="Search restaurants"
+          className="w-full md:flex-1 md:max-w-sm"
+        />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-        <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm flex items-start justify-between">
-          <div>
-            <div className="bg-[#fff5eb] text-[#ff5e00] w-10 h-10 rounded-lg flex items-center justify-center mb-4">
-              <Store size={20} />
-            </div>
-            <p className="text-sm font-semibold text-gray-400 uppercase tracking-widest mb-1.5">
-
-              All Restaurants
-            </p>
-            <h3 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">
-              {meta.totalCount}
-            </h3>
-
-            <p className="text-gray-400 text-xs mt-1">
-              Total registered restaurants
-            </p>
-          </div>
-        </div>
-        <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm flex items-start justify-between">
-          <div>
-            <div className="bg-[#fff5f5] text-red-500 w-10 h-10 rounded-lg flex items-center justify-center mb-4">
-              <Store size={20} />
-            </div>
-            <p className="text-sm font-semibold text-gray-400 uppercase tracking-widest mb-1.5">
-
-              Suspended Restaurants
-            </p>
-            <h3 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">
-              {meta.suspendedCount}
-            </h3>
-
-            <p className="text-gray-400 text-xs mt-1">
-              Accounts with temporary restrictions
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-col md:flex-row gap-4 justify-between items-center mb-6">
-        <div className="relative w-full md:w-96 group">
-          <input
-            type="text"
-            placeholder="Search by name, cuisine"
-            className="w-full pl-11 pr-12 py-3 bg-gray-50 border border-transparent rounded-xl text-sm text-gray-700 placeholder:text-gray-400 focus:ring-2 focus:ring-[#ff5e00] focus:bg-white transition-all outline-none"
-            {...register("search")}
+        <div className="grid grid-cols-2 sm:flex gap-2.5 w-full md:w-auto items-center">
+          <AdminSelect
+            value={sortBy}
+            onChange={(val) => {
+              setSortBy(val);
+              setPage(1);
+            }}
+            options={SORT_OPTIONS}
+            prefix="Sort:"
+            ariaLabel="Sort restaurants"
+            className="w-full sm:w-auto"
           />
-          <Search
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#ff5e00] transition-colors"
-            size={18}
+
+          <AdminSelect
+            value={statusFilter}
+            onChange={(val) => {
+              setStatusFilter(val);
+              setPage(1);
+            }}
+            options={STATUS_OPTIONS}
+            prefix="Status:"
+            ariaLabel="Filter restaurant status"
+            align="responsive-right"
+            className="w-full sm:w-auto"
           />
-          {searchValue && (
-            <button
-              type="button"
-              onClick={() => {
-                setValue("search", "");
-                setPage(1);
-              }}
-              className="absolute right-4 top-1/2 -translate-y-1/2 p-1 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-all">
-              <X size={14} />
-            </button>
-          )}
-        </div>
-
-
-        <div className="flex gap-3 w-full md:w-auto overflow-x-auto pb-2 md:pb-0 items-center">
-          <div className="relative">
-            <select
-              value={sortBy}
-              onChange={(e) => {
-                setSortBy(e.target.value);
-                setPage(1);
-              }}
-              className="appearance-none flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 whitespace-nowrap pr-8 cursor-pointer focus:outline-none focus:border-[#ff5e00]">
-              <option value="newest">Sort by: Newest</option>
-              <option value="oldest">Sort by: Oldest</option>
-              <option value="a-z">Sort by: A-Z</option>
-              <option value="z-a">Sort by: Z-A</option>
-            </select>
-            <ChevronDown
-              size={16}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
-            />
-          </div>
-
-          <div className="relative">
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-              className="appearance-none flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 whitespace-nowrap pr-8 cursor-pointer focus:outline-none focus:border-[#ff5e00]">
-              <option value="all">Status: All</option>
-              <option value="active">Status: Active</option>
-              <option value="suspended">Status: Suspended</option>
-            </select>
-            <ChevronDown
-              size={16}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
-            />
-          </div>
         </div>
       </div>
 
-      <div className="space-y-4 mb-8">
-        {restaurants.map((restaurant) => (
-          <div
-            key={restaurant._id}
-            className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-            <div className="flex items-center gap-4 w-full md:col-span-5">
-              <div className="w-10 h-10 rounded-full overflow-hidden shrink-0">
-                <img
-                  src={
-                    restaurant.logo ||
-                    "https://ui-avatars.com/api/?name=" + (restaurant.restaurantName || "R") + "&background=ff5e00&color=fff"
-                  }
-                  alt={restaurant.restaurantName}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="min-w-0">
-                <h4 className="text-sm font-bold text-gray-900">
-                  <Link
-                    to={`/admin/restaurants/${restaurant._id}`}
-                    className="hover:text-[#ff5e00] transition-colors">
-                    {restaurant.restaurantName ||
-                      "(Restaurant Name not set)"}
-                  </Link>
-                </h4>
-                <div className="flex flex-col gap-0.5">
-                  <div className="flex flex-col gap-1.5 mt-0.5">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="text-gray-700 font-medium truncate max-w-[120px]">
+      {/* Restaurants List */}
+      {restaurants.length > 0 ? (
+        <AdminTableCard
+          columns={TABLE_COLUMNS}
+          breakpoint="lg"
+          className="mb-6"
+        >
+          {restaurants.map((restaurant) => {
+            const isNew = restaurant.verificationStatus === "new";
+            const address =
+              restaurant.address || restaurant.location?.address;
+            const isOnboarded =
+              restaurant.isOnboardingCompleted ||
+              restaurant.isOnbordingCompleted;
+
+            return (
+              <div
+                key={restaurant._id}
+                className="p-4 sm:px-5 sm:py-4 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-center hover:bg-gray-50/50 transition-colors"
+              >
+                <div className="flex items-center gap-3.5 lg:col-span-5 min-w-0">
+                  <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-orange-50 border border-gray-100">
+                    <img
+                      src={
+                        restaurant.logo ||
+                        `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                          restaurant.restaurantName || "R"
+                        )}&background=ff5e00&color=fff`
+                      }
+                      alt={restaurant.restaurantName || "Restaurant"}
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                          restaurant.restaurantName || "R"
+                        )}&background=ff5e00&color=fff`;
+                      }}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm font-medium text-gray-900 truncate">
+                      {isNew ? (
+                        <span className="text-gray-500">
+                          {restaurant.restaurantName || "Name not set"}
+                        </span>
+                      ) : (
+                        <Link
+                          to={`/admin/restaurants/${restaurant._id}`}
+                          className="hover:text-[#ff5e00] transition-colors"
+                        >
+                          {restaurant.restaurantName || "Name not set"}
+                        </Link>
+                      )}
+                    </h3>
+                    <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-0.5 min-w-0">
+                      <span className="text-gray-700 truncate">
                         {restaurant.fullName}
                       </span>
-                      <span className="text-gray-300">•</span>
-                      <span className="text-gray-500 truncate max-w-[150px]">
-                        {restaurant.email}
+                      <span className="text-gray-300 shrink-0">•</span>
+                      <span className="truncate">{restaurant.email}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                      <span
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium ${
+                          restaurant.isEmailVerified
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-amber-50 text-amber-700"
+                        }`}
+                      >
+                        {restaurant.isEmailVerified
+                          ? "Verified"
+                          : "Unverified"}
+                      </span>
+                      <span
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium ${
+                          isOnboarded
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-amber-50 text-amber-700"
+                        }`}
+                      >
+                        {isOnboarded ? "Onboarded" : "Pending Onboarding"}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {restaurant.isEmailVerified ? (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-50 text-green-700 border border-green-100">
-                          Verified
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-100">
-                          Unverified
-                        </span>
-                      )}
-                      {restaurant.isOnboardingCompleted ||
-                        restaurant.isOnbordingCompleted ? (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-50 text-green-700 border border-green-100">
-                          Onboarding Done
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-100">
-                          Pending Onboarding
-                        </span>
-                      )}
-                    </div>
+                    {address && (
+                      <div className="flex items-center gap-1 lg:hidden text-gray-500 mt-1.5 min-w-0">
+                        <MapPin
+                          size={12}
+                          className="text-gray-400 shrink-0"
+                        />
+                        <span className="text-xs truncate">{address}</span>
+                      </div>
+                    )}
                   </div>
-                  {(restaurant.address || restaurant.location?.address) && (
-                    <div className="flex items-center gap-1.5 md:hidden text-gray-500">
-                      <MapPin size={12} className="text-[#ff5e00]" />
-                      <span className="text-xs font-medium truncate max-w-[200px]">
-                        {restaurant.address || restaurant.location?.address}
+                </div>
+
+                <div className="hidden lg:flex items-center lg:col-span-3 min-w-0">
+                  {address ? (
+                    <div className="flex items-start gap-2 min-w-0">
+                      <MapPin
+                        size={14}
+                        className="text-gray-400 shrink-0 mt-0.5"
+                      />
+                      <span
+                        className="text-xs text-gray-600 line-clamp-2 break-words"
+                        title={address}
+                      >
+                        {address}
                       </span>
                     </div>
+                  ) : (
+                    <span className="text-xs text-gray-400">Not set</span>
                   )}
                 </div>
+
+                <div className="w-full lg:col-span-4 min-w-0 flex items-center justify-between lg:justify-end gap-2.5 pt-2.5 lg:pt-0 border-t lg:border-t-0 border-gray-100">
+                  <AdminStatusBadge status={restaurant.status} />
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {isNew ? (
+                      <span
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-300 cursor-not-allowed"
+                        title="Details not available"
+                      >
+                        <EyeOff size={16} />
+                      </span>
+                    ) : (
+                      <Link
+                        to={`/admin/restaurants/${restaurant._id}`}
+                        className="w-8 h-8 rounded-lg border border-gray-200 bg-white flex items-center justify-center text-gray-500 hover:text-[#ff5e00] hover:border-orange-200 transition-colors"
+                        title="View Details"
+                        aria-label={`View ${restaurant.restaurantName}`}
+                      >
+                        <Eye size={16} />
+                      </Link>
+                    )}
+
+                    <AdminButton
+                      size="sm"
+                      variant={
+                        restaurant.status === "active"
+                          ? "danger"
+                          : "success-outline"
+                      }
+                      onClick={() => {
+                        showConfirm(
+                          restaurant.status === "active"
+                            ? "Suspend Restaurant?"
+                            : "Activate Restaurant?",
+                          `Are you sure you want to ${
+                            restaurant.status === "active"
+                              ? "suspend"
+                              : "activate"
+                          } ${restaurant.restaurantName || "this restaurant"}?`,
+                          restaurant.status === "active"
+                            ? "Yes, Suspend"
+                            : "Yes, Activate"
+                        ).then((result) => {
+                          if (result.isConfirmed) {
+                            toggleStatus(restaurant._id);
+                          }
+                        });
+                      }}
+                    >
+                      {restaurant.status === "active" ? "Suspend" : "Activate"}
+                    </AdminButton>
+                  </div>
+                </div>
               </div>
-            </div>
-
-            <div className="hidden md:flex items-center md:col-span-4">
-              {restaurant.address || restaurant.location?.address ? (
-                <div className="flex items-start gap-2 group">
-                  <MapPin
-                    size={16}
-                    className="text-gray-400 group-hover:text-[#ff5e00] transition-colors shrink-0 mt-0.5"
-                  />
-                  <span
-                    className="text-xs font-medium text-gray-600 line-clamp-2"
-                    title={
-                      restaurant.address || restaurant.location?.address
-                    }>
-                    {restaurant.address || restaurant.location?.address}
-                  </span>
-                </div>
-              ) : (
-                <span className="text-xs text-gray-400 italic px-2">
-                  Location not set
-                </span>
-              )}
-            </div>
-
-            <div className="w-full md:col-span-3 flex items-center justify-between md:justify-end gap-3 md:gap-8">
-              <span
-                className={`px-3 py-1 text-xs font-semibold rounded-full
-                                    ${restaurant.status === "active"
-                    ? "bg-green-50 text-green-600"
-                    : "bg-red-50 text-red-500"
-                  }
-                                `}>
-                {restaurant.status}
-              </span>
-
-              {restaurant.verificationStatus === "new" ? (
-                <div
-                  className="p-1.5 rounded-lg text-gray-300 cursor-not-allowed"
-                  title="Details not available"
-                >
-                  <EyeOff size={18} />
-                </div>
-              ) : (
-                <Link
-                  to={`/admin/restaurants/${restaurant._id}`}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-[#ff5e00] hover:bg-[#fff5eb] transition-colors"
-                  title="View Details"
-                >
-                  <Eye size={18} />
-                </Link>
-              )}
-
-              <button
+            );
+          })}
+        </AdminTableCard>
+      ) : (
+        <AdminEmptyState
+          icon={Store}
+          title={
+            hasActiveFilters
+              ? "No matching restaurants"
+              : "No restaurants found"
+          }
+          description={
+            hasActiveFilters
+              ? "Try adjusting your search query or status filter."
+              : "Registered partner restaurants will appear here."
+          }
+          action={
+            hasActiveFilters ? (
+              <AdminButton
+                variant="secondary"
+                size="md"
                 onClick={() => {
-                  showConfirm(
-                    restaurant.status === "active"
-                      ? "Suspend Restaurant?"
-                      : "Activate Restaurant?",
-                    `Are you sure you want to ${restaurant.status === "active" ? "suspend" : "activate"
-                    } ${restaurant.restaurantName}?`,
-                    restaurant.status === "active"
-                      ? "Yes, Suspend"
-                      : "Yes, Activate"
-                  ).then((result) => {
-                    if (result.isConfirmed) {
-                      toggleStatus(restaurant._id);
-                    }
-                  });
+                  setSearch("");
+                  setStatusFilter("all");
+                  setSortBy("newest");
+                  setPage(1);
                 }}
-                className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors
-                                    ${restaurant.status === "active"
-                    ? "bg-red-50 text-red-500 hover:bg-red-100"
-                    : "bg-green-50 text-green-600 hover:bg-green-100"
-                  }
-                                `}
               >
-                {restaurant.status === "active" ? "Suspend" : "Activate"}
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+                Clear filters
+              </AdminButton>
+            ) : null
+          }
+          className="mb-6"
+        />
+      )}
 
-      <div className="flex items-center justify-between border-t border-gray-100 pt-6">
-        <p className="text-xs text-gray-500">
-          Showing page{" "}
-          <span className="font-bold text-gray-900">
-            {meta?.currentPage}
-          </span>{" "}
-          of{" "}
-          <span className="font-bold text-gray-900">
-            {meta?.totalPages}
-          </span>
-        </p>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1}
-            className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1">
-            <ChevronLeft size={14} />
-            Previous
-          </button>
-          <button
-            onClick={() =>
-              setPage((p) => (p < meta?.totalPages ? p + 1 : p))
-            }
-            disabled={page >= meta?.totalPages}
-            className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1">
-            Next
-            <ChevronRight size={14} />
-          </button>
-        </div>
-      </div>
+      <AdminPagination
+        page={page}
+        totalPages={meta.totalPages}
+        onPageChange={setPage}
+      />
     </>
   );
 };

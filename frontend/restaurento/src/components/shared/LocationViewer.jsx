@@ -26,7 +26,7 @@ const LocationViewer = ({ lat, lng }) => {
     const position = { lat: Number(lat), lng: Number(lng) };
 
     return (
-        <div className="w-full h-56 rounded-xl overflow-hidden shadow-sm border border-gray-200 relative">
+        <div className="w-full min-w-0 max-w-full h-56 rounded-xl overflow-hidden shadow-sm border border-gray-200 relative">
             <APIProvider apiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY}>
                 <Map
                     defaultCenter={position}

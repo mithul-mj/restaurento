@@ -40,77 +40,84 @@ const AdminLogin = () => {
     };
 
     return (
-        <AuthLayout
-            title="Administrator Login"
-            subtitle="Please enter your credentials to access the admin portal."
-            image="https://images.unsplash.com/photo-1542744173-8e7e53415bb0?q=80&w=2070&auto=format&fit=crop"
-            reverse={true}
-        >
-            {serverError && (
-                <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm mb-4">
-                    {serverError}
-                </div>
-            )}
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                <div>
-                    <label className="block text-sm font-semibold text-white md:text-gray-800 mb-1.5 ml-1">Admin Email</label>
-                    <input
-                        type="email"
-                        placeholder="Enter your email"
-                        className={`w-full px-4 py-3.5 rounded-lg border focus:outline-none transition-colors
-                        ${errors.email ? 'border-red-500 bg-red-50 focus:border-red-500' : 'border-gray-200 bg-white focus:border-[#ff5e00]'}
-                        text-gray-900 placeholder-gray-400 text-sm`}
-                        {...register("email")}
-                    />
-                    {errors.email && <span className="text-red-500 text-xs mt-1 ml-1">{errors.email.message}</span>}
-                </div>
-
-                <div>
-                    <label className="block text-sm font-semibold text-white md:text-gray-800 mb-1.5 ml-1">Password</label>
-                    <div className="relative">
+        <div className="font-admin antialiased">
+            <AuthLayout
+                title="Administrator Login"
+                subtitle="Enter your credentials to access the admin portal."
+                image="https://images.unsplash.com/photo-1542744173-8e7e53415bb0?q=80&w=2070&auto=format&fit=crop"
+                reverse={true}
+            >
+                {serverError && (
+                    <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm mb-4">
+                        {serverError}
+                    </div>
+                )}
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+                    <div>
+                        <label htmlFor="admin-email" className="block text-sm font-medium text-white md:text-gray-700 mb-1.5">Admin Email</label>
                         <input
-                            type={showPassword ? "text" : "password"}
-                            placeholder="Enter your password"
-                            className={`w-full px-4 py-3.5 rounded-lg border focus:outline-none transition-colors pr-10
-                            ${errors.password ? 'border-red-500 bg-red-50 focus:border-red-500' : 'border-gray-200 bg-white focus:border-[#ff5e00]'}
+                            id="admin-email"
+                            type="email"
+                            autoComplete="email"
+                            placeholder="Enter your email"
+                            className={`w-full h-11 px-3.5 rounded-lg border focus:outline-none focus:ring-2 transition-colors
+                            ${errors.email ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-500/15' : 'border-gray-200 bg-white focus:border-[#ff5e00] focus:ring-[#ff5e00]/15'}
                             text-gray-900 placeholder-gray-400 text-sm`}
-                            {...register("password")}
+                            {...register("email")}
                         />
-                        <button
-                            type="button"
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                            onClick={() => setShowPassword(!showPassword)}
-                        >
-                            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                        {errors.email && <span className="text-red-500 text-xs mt-1 block">{errors.email.message}</span>}
+                    </div>
+
+                    <div>
+                        <label htmlFor="admin-password" className="block text-sm font-medium text-white md:text-gray-700 mb-1.5">Password</label>
+                        <div className="relative">
+                            <input
+                                id="admin-password"
+                                type={showPassword ? "text" : "password"}
+                                autoComplete="current-password"
+                                placeholder="Enter your password"
+                                className={`w-full h-11 px-3.5 rounded-lg border focus:outline-none focus:ring-2 transition-colors pr-11
+                                ${errors.password ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-500/15' : 'border-gray-200 bg-white focus:border-[#ff5e00] focus:ring-[#ff5e00]/15'}
+                                text-gray-900 placeholder-gray-400 text-sm`}
+                                {...register("password")}
+                            />
+                            <button
+                                type="button"
+                                aria-label={showPassword ? "Hide password" : "Show password"}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-gray-400 hover:text-gray-600 transition-colors rounded-md"
+                                onClick={() => setShowPassword(!showPassword)}
+                            >
+                                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
+                        </div>
+                        {errors.password && <span className="text-red-500 text-xs mt-1 block">{errors.password.message}</span>}
+                    </div>
+
+                    <div className="flex justify-end items-center">
+                        <button type="button" onClick={() => setShowForgotPasswordModal(true)} className="text-orange-300 md:text-[#ff5e00] text-xs font-medium hover:underline py-2 px-1 -my-2">
+                            Forgot Password?
                         </button>
                     </div>
-                    {errors.password && <span className="text-red-500 text-xs mt-1 ml-1">{errors.password.message}</span>}
-                </div>
 
-                <div className="flex justify-between items-center">
-                    <button type="button" onClick={() => setShowForgotPasswordModal(true)} className="text-gray-300 md:text-[#ff5e00] text-xs font-bold hover:underline">
-                        Forgot Password?
+                    <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="w-full h-11 bg-[#ff5e00] hover:bg-[#e05200] text-white rounded-lg font-medium text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                        {isSubmitting ? "Signing In..." : "Sign In"}
                     </button>
+                </form>
+
+                <div className="mt-8 text-center">
+                    <p className="text-xs text-gray-400">© {new Date().getFullYear()} Restaurento. All rights reserved.</p>
                 </div>
-
-                <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full py-3 bg-[#e05200] hover:bg-[#c94a00] text-white rounded-lg font-bold text-sm transition-colors shadow-lg shadow-orange-900/20 disabled:opacity-70 disabled:cursor-not-allowed"
-                >
-                    {isSubmitting ? "Signing In..." : "Sign In"}
-                </button>
-            </form>
-
-            <div className="mt-8 text-center">
-                <p className="text-xs text-gray-400">© {new Date().getFullYear()} Restaurento. All rights reserved.</p>
-            </div>
-            {showForgotPasswordModal && (
-                <ForgotPasswordModal
-                    onClose={() => setShowForgotPasswordModal(false)}
-                />
-            )}
-        </AuthLayout>
+                {showForgotPasswordModal && (
+                    <ForgotPasswordModal
+                        onClose={() => setShowForgotPasswordModal(false)}
+                    />
+                )}
+            </AuthLayout>
+        </div>
     );
 };
 

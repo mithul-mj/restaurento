@@ -1,30 +1,51 @@
 import React, { useState, useEffect } from "react";
-
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
-  Search,
-  Calendar,
-  ChevronDown,
   Ticket,
-  Gift,
   Timer,
   Pencil,
   Trash2,
   Eye,
-  ChevronLeft,
-  ChevronRight,
-  X,
   Tag,
 } from "lucide-react";
 
 import { useCoupons } from "../../hooks/useCoupons";
 import useDebounce from "../../hooks/useDebounce";
-import PageLoader from "../../components/PageLoader";
+import Loader from "../../components/Loader";
 import CreateCouponModal from "../../components/admin/modals/CreateCouponModal";
 import { showConfirm } from "../../utils/alert";
+import AdminPageHeader from "../../components/admin/ui/AdminPageHeader";
+import AdminStatCard from "../../components/admin/ui/AdminStatCard";
+import AdminStatusBadge from "../../components/admin/ui/AdminStatusBadge";
+import AdminPagination from "../../components/admin/ui/AdminPagination";
+import AdminEmptyState from "../../components/admin/ui/AdminEmptyState";
+import AdminSelect from "../../components/admin/ui/AdminSelect";
+import AdminSearchInput from "../../components/admin/ui/AdminSearchInput";
+import AdminDateRange from "../../components/admin/ui/AdminDateRange";
+import AdminTableCard from "../../components/admin/ui/AdminTableCard";
+import AdminButton from "../../components/admin/ui/AdminButton";
 
-const PAGE_LIMIT = 2;
+const PAGE_LIMIT = 5;
+
+const STATUS_OPTIONS = [
+  { value: "All", label: "All" },
+  { value: "Active", label: "Active" },
+  { value: "Expired", label: "Expired" },
+];
+
+const SORT_OPTIONS = [
+  { value: "Newest", label: "Newest" },
+  { value: "Oldest", label: "Oldest" },
+  { value: "Discount High to Low", label: "Discount: High–Low" },
+  { value: "Discount Low to High", label: "Discount: Low–High" },
+];
+
+const TABLE_COLUMNS = [
+  { label: "Coupon", className: "lg:col-span-5" },
+  { label: "Validity", className: "lg:col-span-3" },
+  { label: "Status & Actions", className: "lg:col-span-4", align: "right" },
+];
 
 const Coupons = () => {
   const navigate = useNavigate();
@@ -32,17 +53,13 @@ const Coupons = () => {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 500);
 
-  const [statusFilter, setStatusFilter] = useState("Filter Status");
-  const [sortBy, setSortBy] = useState("Sort By");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [sortBy, setSortBy] = useState("Newest");
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState(null);
-  const [startDate, setStartDate] = useState(null);
-  const [endDate, setEndDate] = useState(null);
-
-  // Derived values for API
-  const apiStatus = statusFilter === "Filter Status" ? "All" : statusFilter;
-  const apiSortBy = sortBy === "Sort By" ? "Newest" : sortBy;
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   const {
     data,
@@ -56,21 +73,21 @@ const Coupons = () => {
     page,
     limit: PAGE_LIMIT,
     search: debouncedSearch,
-    status: apiStatus,
-    sortBy: apiSortBy,
-    startDate,
-    endDate,
+    status: statusFilter,
+    sortBy,
+    startDate: startDate || null,
+    endDate: endDate || null,
   });
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, statusFilter, sortBy]);
+  }, [debouncedSearch, statusFilter, sortBy, startDate, endDate]);
 
   const handleDelete = async (id) => {
     const result = await showConfirm(
       "Delete Coupon?",
       "Are you sure you want to delete this coupon? This action cannot be undone.",
-      "Yes, Delete it",
+      "Yes, Delete it"
     );
     if (result.isConfirmed) {
       deleteCoupon(id);
@@ -81,7 +98,7 @@ const Coupons = () => {
     if (editingCoupon) {
       updateCoupon(
         { id: editingCoupon._id, couponData: formData },
-        { onSuccess: () => setEditingCoupon(null) },
+        { onSuccess: () => setEditingCoupon(null) }
       );
     } else {
       createCoupon(formData, {
@@ -93,280 +110,238 @@ const Coupons = () => {
   const coupons = data?.data || [];
   const stats = data?.stats || { activeCoupons: 0, expiringThisWeek: 0 };
   const pagination = data?.pagination || { totalPages: 1, totalCoupons: 0 };
+  const hasActiveFilters = Boolean(
+    debouncedSearch || statusFilter !== "All" || startDate || endDate
+  );
 
-  if (isLoading) {
-    return <PageLoader />;
+  if (isLoading && !data) {
+    return (
+      <div className="flex justify-center items-center min-h-[55vh]">
+        <Loader size="medium" showText={true} />
+      </div>
+    );
   }
 
   return (
     <>
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight leading-tight">
-            Manage Coupons
-          </h1>
-          <p className="text-gray-500 mt-1 font-medium opacity-80">
-            Oversee and modify all promotional campaigns and discounts.
-          </p>
-        </div>
-
-        <button
-          onClick={() => setIsCreateOpen(true)}
-          className="flex items-center justify-center gap-2 bg-[#ff5e00] hover:bg-[#e05200] text-white px-6 py-2.5 rounded-lg font-medium transition-colors shadow-sm whitespace-nowrap">
-          <Plus size={20} />
-          <span>Create New Coupon</span>
-        </button>
-      </div>
+      <AdminPageHeader
+        title="Coupons"
+        subtitle="Create, monitor, and manage promotional discount codes."
+        actions={
+          <AdminButton
+            variant="primary"
+            size="lg"
+            icon={Plus}
+            iconSize={16}
+            onClick={() => setIsCreateOpen(true)}
+          >
+            Create Coupon
+          </AdminButton>
+        }
+      />
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-        {/* Active Coupons Card */}
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col relative overflow-hidden">
-          <div className="flex justify-between items-start mb-4">
-            <div className="w-12 h-12 rounded-xl bg-green-50 text-green-500 flex items-center justify-center">
-              <Ticket size={24} />
-            </div>
-            <div className="bg-green-50 text-green-600 text-xs font-semibold px-2.5 py-1 rounded-full">
-              Currently Live
-            </div>
-          </div>
-          <div className="mt-auto">
-            <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-              Active Coupons
-            </p>
-            <h3 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">
-              {stats.activeCoupons}
-            </h3>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <AdminStatCard
+          label="Active Coupons"
+          value={(stats.activeCoupons || 0).toLocaleString("en-IN")}
+          subtext="Currently live and redeemable"
+          icon={Ticket}
+          tone="emerald"
+        />
+        <AdminStatCard
+          label="Expiring This Week"
+          value={(stats.expiringThisWeek || 0).toLocaleString("en-IN")}
+          subtext="Campaigns ending within 7 days"
+          icon={Timer}
+          tone="red"
+        />
+      </div>
 
-        {/* Expiring Soon Card */}
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col relative overflow-hidden">
-          <div className="flex justify-between items-start mb-4">
-            <div className="w-12 h-12 rounded-xl bg-red-50 text-red-500 flex items-center justify-center">
-              <Timer size={24} />
-            </div>
-            <div className="bg-red-50 text-red-600 text-xs font-semibold px-2.5 py-1 rounded-full">
-              {stats.expiringThisWeek} expiring soon
-            </div>
-          </div>
-          <div className="mt-auto">
-            <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-              Expiring This Week
-            </p>
-            <h3 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">
-              {stats.expiringThisWeek}
-            </h3>
-          </div>
+      {/* Filter Toolbar */}
+      <div className="flex flex-col xl:flex-row gap-3 justify-between items-stretch xl:items-center mb-5">
+        <AdminSearchInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onClear={() => setSearch("")}
+          placeholder="Search by coupon code..."
+          ariaLabel="Search coupons"
+          className="w-full xl:flex-1 xl:max-w-sm"
+        />
+
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 w-full xl:w-auto">
+          <AdminSelect
+            value={statusFilter}
+            onChange={(val) => setStatusFilter(val)}
+            options={STATUS_OPTIONS}
+            prefix="Status:"
+            ariaLabel="Filter coupon status"
+            className="w-full sm:w-auto"
+          />
+
+          <AdminSelect
+            value={sortBy}
+            onChange={(val) => setSortBy(val)}
+            options={SORT_OPTIONS}
+            prefix="Sort:"
+            ariaLabel="Sort coupons"
+            align="responsive-right"
+            className="w-full sm:w-auto"
+          />
+
+          <AdminDateRange
+            startDate={startDate}
+            endDate={endDate}
+            onStartChange={setStartDate}
+            onEndChange={setEndDate}
+            onClear={() => {
+              setStartDate("");
+              setEndDate("");
+            }}
+            className="col-span-2 sm:col-span-1"
+          />
         </div>
       </div>
 
-      {/* Filter Row Standardized */}
-      <div className="flex flex-col md:flex-row gap-4 justify-between items-center mb-6">
-        <div className="relative w-full md:w-96 group">
-          <Search
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#ff5e00] transition-colors"
-            size={18}
-          />
-          <input
-            type="text"
-            placeholder="Search by coupon code..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-11 pr-12 py-3 bg-white border border-gray-200 rounded-xl text-sm text-gray-700 placeholder:text-gray-400 focus:ring-2 focus:ring-[#ff5e00] focus:bg-white transition-all outline-none"
-          />
-          {search && (
-            <button
-              onClick={() => setSearch("")}
-              className="absolute right-4 top-1/2 -translate-y-1/2 p-1 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-all font-bold">
-              <X size={14} />
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-3 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0">
-          <div className="relative min-w-[180px]">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="appearance-none w-full flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 whitespace-nowrap pr-10 cursor-pointer focus:outline-none focus:border-[#ff5e00]">
-              <option>Filter Status</option>
-              <option>Active</option>
-              <option>Expired</option>
-            </select>
-            <ChevronDown
-              size={18}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
-            />
-          </div>
-
-          <div className="relative min-w-[180px]">
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="appearance-none w-full flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 whitespace-nowrap pr-10 cursor-pointer focus:outline-none focus:border-[#ff5e00]">
-              <option>Sort By</option>
-              <option>Newest</option>
-              <option>Oldest</option>
-              <option>Discount High to Low</option>
-              <option>Discount Low to High</option>
-            </select>
-            <ChevronDown
-              size={18}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
-            />
-          </div>
-          <div className="relative min-w-[180px]">
-            <input
-              type="date"
-              name=""
-              id=""
-              onChange={(e) => setStartDate(e.target.value)}
-            />
-          </div>
-          <div className="relative min-w-[180px]">
-            <input
-              type="date"
-              name=""
-              id=""
-              onChange={(e) => setEndDate(e.target.value)}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Coupons Card List */}
-      <div className="space-y-4 mb-10">
-        {isLoading ? (
-          [...Array(3)].map((_, i) => (
-            <div
-              key={i}
-              className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm animate-pulse h-24"></div>
-          ))
-        ) : coupons.length > 0 ? (
-          coupons.map((coupon) => (
+      {/* Coupons Card-Table */}
+      {coupons.length > 0 ? (
+        <AdminTableCard
+          columns={TABLE_COLUMNS}
+          breakpoint="lg"
+          className="mb-6"
+        >
+          {coupons.map((coupon) => (
             <div
               key={coupon._id}
-              className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-              {/* Left: Code & Info */}
-              <div className="flex items-center gap-4 md:col-span-5">
-                <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#ff5e00] flex items-center justify-center shrink-0">
-                  <Tag size={24} />
+              className="p-4 sm:px-5 sm:py-4 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-center hover:bg-gray-50/50 transition-colors"
+            >
+              <div className="flex items-center gap-3.5 lg:col-span-5 min-w-0">
+                <div className="w-10 h-10 rounded-lg bg-orange-50 border border-orange-100 text-[#ff5e00] flex items-center justify-center shrink-0">
+                  <Tag size={18} />
                 </div>
-                <div className="min-w-0">
-                  <h4 className="text-lg font-bold text-gray-900 tracking-tight leading-none mb-1">
-                    {coupon.code}
-                  </h4>
-                  <p className="text-xs text-gray-500 font-medium line-clamp-1">
-                    {coupon.discountDesc}
-                  </p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-gray-900 truncate">
+                      {coupon.code}
+                    </h3>
+                    <span className="text-xs font-medium text-[#ff5e00] shrink-0">
                       {coupon.discount}
                     </span>
                   </div>
+                  <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">
+                    {coupon.discountDesc}
+                  </p>
                 </div>
               </div>
 
-              {/* Middle: Usage & Validity */}
-              <div className="md:col-span-4 flex items-center gap-8 pl-0 md:pl-4">
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">
-                    Validity
+              <div className="lg:col-span-3 min-w-0 flex items-center gap-6 lg:gap-4 xl:gap-6">
+                <div className="min-w-0">
+                  <span className="text-[11px] font-medium text-gray-400 block">
+                    Expires
                   </span>
-                  <span className="text-sm font-bold text-gray-900 leading-none">
+                  <span className="text-xs font-medium text-gray-900 truncate block tabular-nums">
                     {coupon.validityDate}
                   </span>
                 </div>
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">
-                    Status Info
+                <div className="min-w-0">
+                  <span className="text-[11px] font-medium text-gray-400 block">
+                    Schedule
                   </span>
                   <span
-                    className={`text-[11px] font-bold ${coupon.validityInfo === "Expired" ? "text-red-500" : "text-gray-500"}`}>
+                    className={`text-xs font-medium truncate block ${
+                      coupon.validityInfo === "Expired"
+                        ? "text-red-600"
+                        : "text-gray-600"
+                    }`}
+                  >
                     {coupon.validityInfo}
                   </span>
                 </div>
               </div>
 
-              {/* Right: Status & Actions */}
-              <div className="md:col-span-3 flex items-center justify-between md:justify-end gap-3 border-t md:border-0 pt-4 md:pt-0">
-                <span
-                  className={`px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest border shadow-sm ${coupon.status === "Active" ? "bg-green-50 text-green-600 border-green-100" : "bg-red-50 text-red-600 border-red-100"}`}>
-                  {coupon.status}
-                </span>
-                <div className="flex items-center gap-2">
+              <div className="lg:col-span-4 min-w-0 flex flex-wrap items-center justify-between lg:justify-end gap-2.5 border-t lg:border-t-0 border-gray-100 pt-2.5 lg:pt-0">
+                <AdminStatusBadge status={coupon.status} />
+
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
+                    type="button"
+                    aria-label="Edit coupon"
                     onClick={() => setEditingCoupon(coupon.raw)}
-                    className="p-2 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all"
-                    title="Edit">
-                    <Pencil size={18} />
+                    className="w-8 h-8 rounded-lg border border-gray-200 bg-white text-gray-500 hover:text-blue-600 hover:border-blue-200 flex items-center justify-center transition-colors"
+                    title="Edit"
+                  >
+                    <Pencil size={15} />
                   </button>
                   <button
+                    type="button"
+                    aria-label="Delete coupon"
                     onClick={() => handleDelete(coupon._id)}
-                    className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                    title="Delete">
-                    <Trash2 size={18} />
+                    className="w-8 h-8 rounded-lg border border-gray-200 bg-white text-gray-500 hover:text-red-600 hover:border-red-200 flex items-center justify-center transition-colors"
+                    title="Delete"
+                  >
+                    <Trash2 size={15} />
                   </button>
                   <button
+                    type="button"
+                    aria-label="View coupon details"
                     onClick={() => navigate(`/admin/coupons/${coupon._id}`)}
-                    className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-50 rounded-lg transition-all"
-                    title="View">
-                    <Eye size={18} />
+                    className="w-8 h-8 rounded-lg border border-gray-200 bg-white text-gray-500 hover:text-[#ff5e00] hover:border-orange-200 flex items-center justify-center transition-colors"
+                    title="View"
+                  >
+                    <Eye size={15} />
                   </button>
                 </div>
               </div>
             </div>
-          ))
-        ) : (
-          <div className="bg-white rounded-[32px] border border-gray-100 p-20 text-center shadow-inner bg-gray-50/20">
-            <Tag size={48} className="mx-auto text-gray-200 mb-4" />
-            <h3 className="text-lg font-bold text-gray-900">
-              No campaigns recorded
-            </h3>
-            <p className="text-gray-500 text-sm font-medium">
-              Create your first promotional campaign to boost your platform
-              growth.
-            </p>
-          </div>
-        )}
-      </div>
+          ))}
+        </AdminTableCard>
+      ) : (
+        <AdminEmptyState
+          icon={Tag}
+          title={hasActiveFilters ? "No matching coupons" : "No coupons yet"}
+          description={
+            hasActiveFilters
+              ? "Try adjusting your search query, status filter, or date range."
+              : "Create your first promotional coupon to offer discounts across the platform."
+          }
+          action={
+            hasActiveFilters ? (
+              <AdminButton
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("All");
+                  setSortBy("Newest");
+                  setStartDate("");
+                  setEndDate("");
+                  setPage(1);
+                }}
+              >
+                Clear filters
+              </AdminButton>
+            ) : (
+              <AdminButton
+                variant="primary"
+                size="md"
+                onClick={() => setIsCreateOpen(true)}
+              >
+                Create Coupon
+              </AdminButton>
+            )
+          }
+          className="mb-6"
+        />
+      )}
 
-      {/* Pagination Standardized */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-4 border-t border-gray-100">
-        <div className="text-xs md:text-sm font-medium text-gray-500 order-2 sm:order-1">
-          Showing{" "}
-          <span className="font-bold text-gray-900">
-            {pagination.totalCoupons === 0 ? 0 : (page - 1) * PAGE_LIMIT + 1}-
-            {Math.min(page * PAGE_LIMIT, pagination.totalCoupons)}
-          </span>{" "}
-          of{" "}
-          <span className="font-bold text-gray-900">
-            {pagination.totalCoupons}
-          </span>{" "}
-          campaigns
-        </div>
-        <div className="flex items-center gap-2 order-1 sm:order-2">
-          <button
-            onClick={() => setPage(Math.max(1, page - 1))}
-            disabled={page === 1}
-            className="px-4 py-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 transition-all font-bold text-sm shadow-sm">
-            Previous
-          </button>
-          <span className="text-sm font-medium text-gray-700 px-4">
-            Page {page} of {pagination.totalPages || 1}
-          </span>
-          <button
-            onClick={() => setPage(Math.min(pagination.totalPages, page + 1))}
-            disabled={
-              page === pagination.totalPages || pagination.totalPages === 0
-            }
-            className="px-4 py-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 transition-all font-bold text-sm shadow-sm">
-            Next
-          </button>
-        </div>
-      </div>
+      <AdminPagination
+        page={page}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalCoupons || 0}
+        perPage={PAGE_LIMIT}
+        itemLabel="coupons"
+        onPageChange={setPage}
+      />
 
       <CreateCouponModal
         isOpen={isCreateOpen || !!editingCoupon}

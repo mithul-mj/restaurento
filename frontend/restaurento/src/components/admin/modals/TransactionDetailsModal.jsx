@@ -1,168 +1,270 @@
-import React from 'react';
-import { X, Calendar, User, Store, DollarSign, Tag, ArrowRight, CheckCircle, Clock } from 'lucide-react';
-import dayjs from 'dayjs';
-import { useTransactionDetails } from '../../../hooks/usePayments';
+import React from "react";
+import {
+  Calendar,
+  User,
+  Store,
+  DollarSign,
+  Tag,
+  Clock,
+} from "lucide-react";
+import dayjs from "dayjs";
+import { useTransactionDetails } from "../../../hooks/usePayments";
+import { formatTime12Hour } from "../../../utils/timeUtils";
+import AdminStatusBadge from "../ui/AdminStatusBadge";
+import AdminModal from "../ui/AdminModal";
+import AdminButton from "../ui/AdminButton";
 
 const TransactionDetailsModal = ({ isOpen, onClose, transactionId }) => {
-    const { data: transaction, isLoading } = useTransactionDetails(transactionId);
+  const { data: transactionRes, isLoading } =
+    useTransactionDetails(transactionId);
+  const transaction =
+    transactionRes?.data ?? (transactionRes?._id ? transactionRes : null);
 
-    if (!isOpen) return null;
+  const formatCurrency = (val) =>
+    Number(val || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
-    return (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-gray-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-2xl rounded-[32px] overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-300">
-                {/* Header */}
-                <div className="relative p-6 md:p-8 bg-gray-50/50 border-b border-gray-100">
-                    <div className="flex justify-between items-start mb-4">
-                        <div className="bg-orange-100 text-[#ff5e00] px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest border border-orange-200 shadow-sm">
-                            Booking Receipt
-                        </div>
-                        <button 
-                            onClick={onClose}
-                            className="p-2 hover:bg-white hover:shadow-sm rounded-full text-gray-400 hover:text-gray-900 transition-all active:scale-95"
-                        >
-                            <X size={20} />
-                        </button>
-                    </div>
-                    <h3 className="text-2xl font-bold text-gray-900 tracking-tight">#{transactionId?.slice(-8).toUpperCase()}</h3>
-                    <p className="text-gray-500 font-medium text-sm">Full transaction details for this booking.</p>
-                </div>
+  const itemsTotal =
+    transaction?.preOrderItems?.reduce(
+      (sum, item) => sum + (item.qty || 0) * (item.priceAtBooking || 0),
+      0
+    ) || 0;
 
-                <div className="p-6 md:p-8 space-y-8 max-h-[70vh] overflow-y-auto no-scrollbar">
-                    {isLoading ? (
-                        <div className="space-y-6">
-                            {[...Array(3)].map((_, i) => (
-                                <div key={i} className="animate-pulse flex gap-4">
-                                    <div className="w-12 h-12 bg-gray-100 rounded-xl"></div>
-                                    <div className="flex-1 space-y-2 py-1">
-                                        <div className="h-4 bg-gray-100 rounded-full w-1/4"></div>
-                                        <div className="h-6 bg-gray-100 rounded-lg w-1/2"></div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : transaction ? (
-                        <>
-                            {/* Grid 1: Basic Info */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                                <div className="space-y-1 group">
-                                    <div className="flex items-center gap-2 text-gray-400 mb-1">
-                                        <User size={14} className="group-hover:text-[#ff5e00] transition-colors" />
-                                        <span className="text-[10px] font-bold uppercase tracking-widest">Customer</span>
-                                    </div>
-                                    <p className="text-lg font-bold text-gray-900 tracking-tight">{transaction.userId?.fullName}</p>
-                                    <p className="text-xs text-gray-400 font-medium">{transaction.userId?.email}</p>
-                                </div>
-                                <div className="space-y-1 group">
-                                    <div className="flex items-center gap-2 text-gray-400 mb-1">
-                                        <Store size={14} className="group-hover:text-[#ff5e00] transition-colors" />
-                                        <span className="text-[10px] font-bold uppercase tracking-widest">Restaurant</span>
-                                    </div>
-                                    <p className="text-lg font-bold text-gray-900 tracking-tight">{transaction.restaurantId?.restaurantName}</p>
-                                    <p className="text-xs text-gray-400 font-medium">{transaction.restaurantId?.address}</p>
-                                </div>
-                                <div className="space-y-1 group">
-                                    <div className="flex items-center gap-2 text-gray-400 mb-1">
-                                        <Calendar size={14} className="group-hover:text-[#ff5e00] transition-colors" />
-                                        <span className="text-[10px] font-bold uppercase tracking-widest">Date & Time</span>
-                                    </div>
-                                    <p className="text-lg font-bold text-gray-900 tracking-tight">{dayjs(transaction.bookingDate).format('DD MMM YYYY')}</p>
-                                    <div className="flex items-center gap-1 text-xs text-gray-400 font-medium">
-                                        <Clock size={12} />
-                                        <span>Slot Start (Mins): {transaction.slotTime}</span>
-                                    </div>
-                                </div>
-                                <div className="space-y-1 group">
-                                    <div className="flex items-center gap-2 text-gray-400 mb-1">
-                                        <DollarSign size={14} className="group-hover:text-[#ff5e00] transition-colors" />
-                                        <span className="text-[10px] font-bold uppercase tracking-widest">Payment Status</span>
-                                    </div>
-                                    <div className="flex flex-col gap-2">
-                                        <span className={`w-fit px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${transaction.razorpayPaymentId ? 'bg-green-50 text-green-600 border-green-100' : 'bg-red-50 text-red-600 border-red-100'}`}>
-                                            {transaction.razorpayPaymentId ? 'Paid Full' : 'Refunding/Canceled'}
-                                        </span>
-                                        {transaction.razorpayPaymentId && (
-                                            <p className="text-[10px] text-gray-400 font-bold bg-gray-50 px-2 py-1 rounded border border-gray-100 w-fit">
-                                                ID: {transaction.razorpayPaymentId}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
+  const displayCode = transaction?.razorpayPaymentId
+    ? `#${transaction.razorpayPaymentId.slice(-6).toUpperCase()}`
+    : `#${transactionId?.slice(-6).toUpperCase()}`;
 
-                            {/* Section 2: Items Breakdown */}
-                            {transaction.preOrderItems?.length > 0 && (
-                                <div className="space-y-4">
-                                    <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-[0.2em]">Ordered Items</h4>
-                                    <div className="bg-gray-50/50 rounded-2xl border border-gray-100 overflow-hidden">
-                                        {transaction.preOrderItems.map((item, idx) => (
-                                            <div key={idx} className="p-4 flex justify-between items-center border-b border-gray-100 last:border-0 hover:bg-white transition-colors group">
-                                                <div className="flex items-start gap-3">
-                                                    <div className="bg-white border border-gray-200 p-2 rounded-lg text-xs font-bold text-gray-600 group-hover:border-[#ff5e00]/30 transition-colors">
-                                                        {item.qty}x
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-sm font-bold text-gray-900 tracking-tight">{item.name}</p>
-                                                        <p className="text-[10px] text-gray-400 font-medium tracking-wide italic">₹{item.priceAtBooking} per unit</p>
-                                                    </div>
-                                                </div>
-                                                <div className="text-right">
-                                                    <p className="text-sm font-bold text-gray-900 tracking-tight">₹{item.qty * item.priceAtBooking}</p>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
+  const isPaid = transaction?.status !== "canceled";
 
-                            {/* Section 3: Summary & Fees */}
-                            <div className="space-y-4">
-                                <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-[0.2em]">Financial Breakdown</h4>
-                                <div className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4 shadow-sm hover:shadow-md transition-shadow">
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-gray-500 font-medium">Slot Price (x{transaction.guests})</span>
-                                        <span className="text-gray-900 font-bold tracking-tight">₹{transaction.slotPrice * transaction.guests}</span>
-                                    </div>
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-gray-500 font-medium">Items Total</span>
-                                        <span className="text-gray-900 font-bold tracking-tight">₹{transaction.preOrderItems?.reduce((sum, item) => sum + (item.qty * item.priceAtBooking), 0) || 0}</span>
-                                    </div>
-                                    {transaction.appliedCoupon?.discountAmountApplied > 0 && (
-                                        <div className="flex justify-between text-sm text-[#ff5e00] bg-orange-50 px-3 py-2 rounded-lg border border-orange-100 animate-pulse-subtle">
-                                            <div className="flex items-center gap-2">
-                                                <Tag size={12} />
-                                                <span className="font-bold tracking-tight">Coupon ({transaction.appliedCoupon.code})</span>
-                                            </div>
-                                            <span className="font-bold">-₹{transaction.appliedCoupon.discountAmountApplied}</span>
-                                        </div>
-                                    )}
-                                    <div className="h-px bg-gray-50" />
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-gray-500 font-medium">Tax & Platform Fee</span>
-                                        <span className="text-gray-900 font-bold tracking-tight">₹{(transaction.tax + transaction.platformFee).toFixed(2)}</span>
-                                    </div>
-                                    <div className="pt-2">
-                                        <div className="flex justify-between items-center bg-gray-900 text-white p-4 rounded-xl shadow-lg border border-gray-800">
-                                            <div className="flex flex-col">
-                                                <span className="text-[10px] font-bold uppercase tracking-widest text-[#ff5e00]">Final Amount</span>
-                                                <span className="text-xs text-blue-300 font-medium">Platform Earned: ₹{(transaction.tax + transaction.platformFee).toFixed(2)}</span>
-                                            </div>
-                                            <span className="text-2xl font-bold tracking-tight">₹{transaction.totalAmount.toLocaleString()}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </>
-                    ) : (
-                        <div className="py-20 text-center">
-                            <h3 className="text-lg font-bold text-gray-900">Transaction Not Found</h3>
-                            <p className="text-gray-500 mt-2">The details for this transaction are not available.</p>
-                        </div>
-                    )}
-                </div>
-            </div>
+  return (
+    <AdminModal
+      isOpen={isOpen}
+      onClose={onClose}
+      maxWidth="2xl"
+      title={`Transaction ${displayCode}`}
+      subtitle="Booking receipt and fee breakdown"
+      badge={
+        transaction ? (
+          <AdminStatusBadge
+            status={isPaid ? "paid" : "refund"}
+            label={isPaid ? "Paid" : "Refunded"}
+          />
+        ) : null
+      }
+      footer={
+        <div className="flex justify-end">
+          <AdminButton variant="secondary" size="md" onClick={onClose}>
+            Close
+          </AdminButton>
         </div>
-    );
+      }
+    >
+      <div className="p-5 sm:p-6 space-y-6">
+        {isLoading ? (
+          <div className="space-y-4">
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="animate-pulse flex gap-3">
+                <div className="w-10 h-10 bg-gray-100 rounded-lg" />
+                <div className="flex-1 space-y-2 py-1">
+                  <div className="h-3.5 bg-gray-100 rounded w-1/4" />
+                  <div className="h-4 bg-gray-100 rounded w-1/2" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : transaction ? (
+          <>
+            {/* Basic Info */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+              <div className="p-3.5 rounded-xl bg-gray-50/70 border border-gray-100 min-w-0">
+                <div className="flex items-center gap-1.5 text-gray-400 mb-1">
+                  <User size={13} className="shrink-0" />
+                  <span className="text-xs font-medium text-gray-500">
+                    Customer
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-gray-900 break-words">
+                  {transaction.userId?.fullName || "Guest"}
+                </p>
+                <p className="text-xs text-gray-500 break-all mt-0.5">
+                  {transaction.userId?.email}
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-gray-50/70 border border-gray-100 min-w-0">
+                <div className="flex items-center gap-1.5 text-gray-400 mb-1">
+                  <Store size={13} className="shrink-0" />
+                  <span className="text-xs font-medium text-gray-500">
+                    Restaurant
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-gray-900 break-words">
+                  {transaction.restaurantId?.restaurantName ||
+                    "Archived Restaurant"}
+                </p>
+                <p className="text-xs text-gray-500 break-words mt-0.5 line-clamp-2">
+                  {transaction.restaurantId?.address}
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-gray-50/70 border border-gray-100 min-w-0">
+                <div className="flex items-center gap-1.5 text-gray-400 mb-1">
+                  <Calendar size={13} className="shrink-0" />
+                  <span className="text-xs font-medium text-gray-500">
+                    Booking Date & Slot
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-gray-900 tabular-nums">
+                  {dayjs(transaction.bookingDate).format("DD MMM YYYY")}
+                </p>
+                <div className="flex items-center gap-1 text-xs text-gray-500 mt-0.5 tabular-nums">
+                  <Clock size={12} className="shrink-0 text-gray-400" />
+                  <span>
+                    {typeof transaction.slotTime === "number"
+                      ? formatTime12Hour(transaction.slotTime)
+                      : transaction.slotTime || "N/A"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-gray-50/70 border border-gray-100 min-w-0">
+                <div className="flex items-center gap-1.5 text-gray-400 mb-1">
+                  <DollarSign size={13} className="shrink-0" />
+                  <span className="text-xs font-medium text-gray-500">
+                    Payment Reference
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-gray-900">
+                  {transaction.razorpayPaymentId
+                    ? "Razorpay Checkout"
+                    : "Refunded / Wallet"}
+                </p>
+                {transaction.razorpayPaymentId && (
+                  <p className="text-xs text-gray-500 break-all mt-0.5 font-mono">
+                    {transaction.razorpayPaymentId}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Ordered Items */}
+            {transaction.preOrderItems?.length > 0 && (
+              <div>
+                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2.5">
+                  Ordered Items
+                </h4>
+                <div className="rounded-xl border border-gray-200/80 divide-y divide-gray-100 overflow-hidden">
+                  {transaction.preOrderItems.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="px-4 py-3 flex justify-between items-center gap-3 bg-white"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-7 h-7 rounded-md bg-gray-50 border border-gray-200/70 flex items-center justify-center text-xs font-semibold text-gray-700 shrink-0 tabular-nums">
+                          {item.qty}×
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-gray-900 break-words">
+                            {item.name}
+                          </p>
+                          <p className="text-xs text-gray-500 tabular-nums">
+                            ₹{formatCurrency(item.priceAtBooking)} each
+                          </p>
+                        </div>
+                      </div>
+                      <p className="text-sm font-semibold text-gray-900 shrink-0 tabular-nums">
+                        ₹
+                        {formatCurrency(
+                          (item.qty || 0) * (item.priceAtBooking || 0)
+                        )}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Financial Breakdown */}
+            <div>
+              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2.5">
+                Financial Breakdown
+              </h4>
+              <div className="bg-white rounded-xl border border-gray-200/80 p-4 space-y-3">
+                <div className="flex justify-between text-sm gap-4">
+                  <span className="text-gray-500">
+                    Slot Fee ({transaction.guests || 0} guests)
+                  </span>
+                  <span className="text-gray-900 font-medium tabular-nums shrink-0">
+                    ₹
+                    {formatCurrency(
+                      (transaction.slotPrice || 0) * (transaction.guests || 0)
+                    )}
+                  </span>
+                </div>
+
+                <div className="flex justify-between text-sm gap-4">
+                  <span className="text-gray-500">Pre-ordered Items</span>
+                  <span className="text-gray-900 font-medium tabular-nums shrink-0">
+                    ₹{formatCurrency(itemsTotal)}
+                  </span>
+                </div>
+
+                {transaction.appliedCoupon?.discountAmountApplied > 0 && (
+                  <div className="flex justify-between text-sm gap-4 text-[#ff5e00]">
+                    <span className="inline-flex items-center gap-1.5 font-medium min-w-0">
+                      <Tag size={13} className="shrink-0" />
+                      <span className="truncate">
+                        Coupon ({transaction.appliedCoupon.code})
+                      </span>
+                    </span>
+                    <span className="font-medium tabular-nums shrink-0">
+                      -₹
+                      {formatCurrency(
+                        transaction.appliedCoupon.discountAmountApplied
+                      )}
+                    </span>
+                  </div>
+                )}
+
+                <div className="h-px bg-gray-100" />
+
+                <div className="flex justify-between text-sm gap-4">
+                  <span className="text-gray-500">Tax</span>
+                  <span className="text-gray-900 font-medium tabular-nums shrink-0">
+                    ₹{formatCurrency(transaction.tax || 0)}
+                  </span>
+                </div>
+
+                <div className="flex justify-between text-sm gap-4">
+                  <span className="text-gray-500">Platform Commission</span>
+                  <span className="text-[#ff5e00] font-medium tabular-nums shrink-0">
+                    ₹{formatCurrency(transaction.platformFee || 0)}
+                  </span>
+                </div>
+
+                <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-4">
+                  <span className="text-sm font-semibold text-gray-900">
+                    Final Amount
+                  </span>
+                  <span className="text-lg font-semibold text-gray-900 tabular-nums">
+                    ₹{formatCurrency(transaction.totalAmount)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="py-12 text-center">
+            <p className="text-sm font-semibold text-gray-900">
+              Transaction not found
+            </p>
+            <p className="text-xs text-gray-500 mt-1">
+              The details for this transaction are unavailable.
+            </p>
+          </div>
+        )}
+      </div>
+    </AdminModal>
+  );
 };
 
 export default TransactionDetailsModal;

@@ -1,132 +1,160 @@
-import React, { useState } from 'react';
-import { Camera, CameraOff } from 'lucide-react';
-import restaurantService from '../../services/restaurant.service';
-import { showToast } from '../../utils/alert';
-import QRReader from '../../components/restaurant/QRReader';
-import VerifyResult from '../../components/restaurant/VerifyResult';
+import React, { useState } from "react";
+import { Camera, CameraOff } from "lucide-react";
+import restaurantService from "../../services/restaurant.service";
+import { showToast } from "../../utils/alert";
+import QRReader from "../../components/restaurant/QRReader";
+import VerifyResult from "../../components/restaurant/VerifyResult";
+import PageHeader from "../../components/ui/PageHeader";
+import Card from "../../components/ui/Card";
+import Button from "../../components/ui/Button";
 
 const Scanner = () => {
-    const [scanResult, setScanResult] = useState(null);
-    const [error, setError] = useState(null);
-    const [isVerifying, setIsVerifying] = useState(false);
-    const [isScanning, setIsScanning] = useState(false);
-    const [manualToken, setManualToken] = useState('');
+  const [scanResult, setScanResult] = useState(null);
+  const [error, setError] = useState(null);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
+  const [manualToken, setManualToken] = useState("");
 
-    const handleVerifyTicket = async (token) => {
-        setIsVerifying(true);
-        setError(null);
-        try {
-            const resp = await restaurantService.verifyCheckIn(token);
-            setScanResult(resp.guest);
-            showToast("Verified", "success");
-        } catch (err) {
-            setError(err.response?.data?.message || "Invalid Ticket");
-        } finally {
-            setIsVerifying(false);
-            setIsScanning(false);
-        }
-    };
+  const handleVerifyTicket = async (token) => {
+    const trimmed = token?.trim();
+    if (!trimmed) return;
+    setIsVerifying(true);
+    setError(null);
+    try {
+      const resp = await restaurantService.verifyCheckIn(trimmed);
+      setScanResult(resp.guest);
+      showToast("Verified", "success");
+    } catch (err) {
+      setError(err.response?.data?.message || "Invalid Ticket");
+    } finally {
+      setIsVerifying(false);
+      setIsScanning(false);
+    }
+  };
 
-    const handleScanSuccess = (decodedText) => {
-        handleVerifyTicket(decodedText);
-    };
+  const handleScanSuccess = (decodedText) => {
+    handleVerifyTicket(decodedText);
+  };
 
-    const handleScanError = (errorMessage) => {
-        // useTicketScanner filters out basic NotFound errors
-        // If an error makes it here, we might want to log it
-        if (errorMessage) {
-            setError(errorMessage);
-            setIsScanning(false);
-        }
-    };
+  const handleScanError = (errorMessage) => {
+    if (errorMessage) {
+      setError(errorMessage);
+      setIsScanning(false);
+    }
+  };
 
-    const toggleScanner = () => {
-        setIsScanning(!isScanning);
-        if (!isScanning) {
-            setError(null);
-            setScanResult(null);
-        }
-    };
-
-    const reset = () => {
+  const toggleScanner = () => {
+    setIsScanning((prev) => {
+      const next = !prev;
+      if (next) {
         setError(null);
         setScanResult(null);
-        setIsScanning(false);
-        setManualToken('');
-    };
+      }
+      return next;
+    });
+  };
 
-    return (
-        <div className="min-h-screen bg-[#fcfcfc] font-sans p-6">
-            <div className="max-w-xl mx-auto">
-                <div className="mb-8">
-                    <h1 className="text-2xl font-bold text-gray-900">Guest Check-in</h1>
-                    <p className="text-[10px] font-bold text-orange-500 uppercase tracking-[0.2em]">Restaurento Terminal</p>
+  const handleManualSubmit = (e) => {
+    e.preventDefault();
+    if (manualToken.trim()) {
+      handleVerifyTicket(manualToken);
+    }
+  };
+
+  const reset = () => {
+    setError(null);
+    setScanResult(null);
+    setIsScanning(false);
+    setManualToken("");
+  };
+
+  return (
+    <>
+      <PageHeader
+        title="Scan & Check-in"
+        subtitle="Scan guest QR passes or verify a booking token manually."
+      />
+
+      {!scanResult && !error && !isVerifying ? (
+        <div className="max-w-xl mx-auto">
+          <Card bodyClassName="space-y-5">
+            {isScanning ? (
+              <div className="bg-gray-900 rounded-xl overflow-hidden border border-gray-200 min-h-[280px]">
+                <QRReader
+                  onScanSuccess={handleScanSuccess}
+                  onScanError={handleScanError}
+                />
+              </div>
+            ) : (
+              <div className="py-12 px-6 bg-gray-50/70 rounded-xl border border-dashed border-gray-200 flex flex-col items-center justify-center text-center">
+                <div className="w-12 h-12 rounded-full bg-orange-50 border border-orange-100 text-[#ff5e00] flex items-center justify-center mb-3">
+                  <Camera size={22} />
                 </div>
+                <p className="text-sm font-semibold text-gray-900">
+                  Camera Scanner Offline
+                </p>
+                <p className="text-xs text-gray-500 mt-1 max-w-xs">
+                  Activate your camera to scan the guest's booking QR code at
+                  the door.
+                </p>
+              </div>
+            )}
 
-                {!scanResult && !error && !isVerifying ? (
-                    <div className="space-y-6">
-                        {isScanning ? (
-                            <div className="bg-black rounded-3xl overflow-hidden border-2 border-gray-100 shadow-xl relative min-h-[300px]">
-                                <QRReader onScanSuccess={handleScanSuccess} onScanError={handleScanError} />
-                            </div>
-                        ) : (
-                            <div className="aspect-square bg-gray-50 rounded-3xl border-2 border-dashed border-gray-200 flex flex-col items-center justify-center text-gray-400 p-8 text-center max-w-sm mx-auto shadow-inner">
-                                <Camera size={64} className="mb-4 opacity-50 text-orange-500" />
-                                <p className="font-bold text-gray-600 text-lg">Scanner Offline</p>
-                                <p className="text-xs mt-2 font-medium">Tap below to activate camera</p>
-                            </div>
-                        )}
+            <Button
+              type="button"
+              variant={isScanning ? "secondary" : "primary"}
+              size="lg"
+              icon={isScanning ? CameraOff : Camera}
+              iconSize={17}
+              onClick={toggleScanner}
+              className="w-full"
+            >
+              {isScanning ? "Stop Scanner" : "Activate Camera"}
+            </Button>
 
-                        <div className="space-y-4 pt-4 max-w-md mx-auto">
-                            <button
-                                onClick={toggleScanner}
-                                className={`w-full py-5 rounded-2xl font-bold flex items-center justify-center gap-3 transition-all shadow-lg active:scale-95 ${
-                                    isScanning 
-                                        ? 'bg-gray-900 text-white hover:bg-black' 
-                                        : 'bg-gradient-to-r from-orange-500 to-[#ff5e00] text-white hover:shadow-orange-200 hover:shadow-xl'
-                                }`}
-                            >
-                                {isScanning ? <><CameraOff size={20} /> Stop Scanner</> : <><Camera size={20} /> Activate Camera</>}
-                            </button>
-
-                            {!isScanning && (
-                                <div className="pt-6 border-t border-gray-100 mt-6 max-w-sm mx-auto">
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4 flex items-center gap-4">
-                                        <span className="h-px bg-gray-200 flex-1"></span>
-                                        Manual Entry
-                                        <span className="h-px bg-gray-200 flex-1"></span>
-                                    </p>
-                                    <div className="flex gap-2 bg-white p-2 rounded-2xl shadow-sm border border-gray-100">
-                                        <input
-                                            type="text"
-                                            value={manualToken}
-                                            onChange={(e) => setManualToken(e.target.value)}
-                                            placeholder="Paste token ID..."
-                                            className="flex-1 px-4 py-3 bg-transparent focus:outline-none font-mono text-sm text-gray-700"
-                                        />
-                                        <button
-                                            onClick={() => manualToken && handleVerifyTicket(manualToken)}
-                                            disabled={!manualToken}
-                                            className="px-6 py-3 bg-gray-900 text-white font-bold rounded-xl active:scale-95 transition-all disabled:opacity-20 hover:bg-black"
-                                        >
-                                            Verify
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                ) : (
-                    <VerifyResult 
-                        scanResult={scanResult} 
-                        error={error} 
-                        isVerifying={isVerifying} 
-                        reset={reset} 
-                    />
-                )}
-            </div>
+            {!isScanning && (
+              <div className="pt-5 border-t border-gray-100">
+                <p className="text-xs font-medium text-gray-500 mb-2.5">
+                  Manual Check-in Token
+                </p>
+                <form
+                  onSubmit={handleManualSubmit}
+                  className="flex flex-col sm:flex-row gap-2"
+                >
+                  <input
+                    id="manual-checkin-token"
+                    name="manualToken"
+                    type="text"
+                    aria-label="Check-in token"
+                    value={manualToken}
+                    onChange={(e) => setManualToken(e.target.value)}
+                    placeholder="Paste check-in token..."
+                    className="w-full sm:flex-1 sm:w-auto min-w-0 h-10 shrink-0 px-3.5 bg-white border border-gray-200 rounded-lg font-mono text-sm text-gray-700 placeholder:text-gray-400 placeholder:font-sans focus:outline-none focus:border-[#ff5e00] focus:ring-2 focus:ring-[#ff5e00]/15 transition-colors"
+                  />
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    size="lg"
+                    disabled={!manualToken.trim()}
+                    className="shrink-0"
+                  >
+                    Verify
+                  </Button>
+                </form>
+              </div>
+            )}
+          </Card>
         </div>
-    );
+      ) : (
+        <VerifyResult
+          scanResult={scanResult}
+          error={error}
+          isVerifying={isVerifying}
+          reset={reset}
+        />
+      )}
+    </>
+  );
 };
 
 export default Scanner;

@@ -2,176 +2,240 @@ import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { X, IndianRupee, Zap, Calendar } from "lucide-react";
+import Modal from "../../ui/Modal";
+import Button from "../../ui/Button";
 
-const offerSchema = z.object({
-  discountValue: z.preprocess(
-    (val) => (val === "" || isNaN(val) || val === null ? undefined : Number(val)),
-    z.number({ required_error: "Discount amount is required" }).min(1, "Minimum ₹1 discount").max(1000, "Discount cannot exceed ₹1000")
-  ),
-  minOrderValue: z.preprocess(
-    (val) => (val === "" || isNaN(val) || val === null ? undefined : Number(val)),
-    z.number().min(0, "Cannot be negative").max(5000, "Minimum bill cannot exceed ₹5000").optional()
-  ),
-  validFrom: z.string().optional().nullable(),
-  validUntil: z.string().optional().nullable()
-}).refine((data) => {
-  const discount = data.discountValue || 0;
-  const minBill = data.minOrderValue || 0;
-  return discount < minBill;
-}, {
-  message: "Discount must be less than the minimum bill",
-  path: ["discountValue"]
-}).refine((data) => {
-  if (!data.validUntil || !data.validFrom) return true;
-  return new Date(data.validUntil) > new Date(data.validFrom);
-}, {
-  message: "Expiry date must be after the start date",
-  path: ["validUntil"]
-});
+const offerSchema = z
+  .object({
+    discountValue: z.preprocess(
+      (val) =>
+        val === "" || isNaN(val) || val === null ? undefined : Number(val),
+      z
+        .number({ required_error: "Discount amount is required" })
+        .min(1, "Minimum ₹1 discount")
+        .max(1000, "Discount cannot exceed ₹1000")
+    ),
+    minOrderValue: z.preprocess(
+      (val) =>
+        val === "" || isNaN(val) || val === null ? undefined : Number(val),
+      z
+        .number({ required_error: "Minimum bill is required" })
+        .min(0, "Cannot be negative")
+        .max(5000, "Minimum bill cannot exceed ₹5000")
+    ),
+    validFrom: z.string().optional().nullable(),
+    validUntil: z.string().optional().nullable(),
+  })
+  .refine(
+    (data) => {
+      const discount = data.discountValue || 0;
+      const minBill = data.minOrderValue || 0;
+      return discount < minBill;
+    },
+    {
+      message: "Discount must be less than the minimum bill",
+      path: ["discountValue"],
+    }
+  )
+  .refine(
+    (data) => {
+      if (!data.validUntil || !data.validFrom) return true;
+      return new Date(data.validUntil) > new Date(data.validFrom);
+    },
+    {
+      message: "Expiry date must be after the start date",
+      path: ["validUntil"],
+    }
+  );
 
-const CreateOfferModal = ({ isOpen, onClose, onCreate, isCreating, initialData }) => {
-  const today = new Date().toISOString().split('T')[0];
-  const { register, handleSubmit, reset, formState: { errors } } = useForm({
+const CreateOfferModal = ({
+  isOpen,
+  onClose,
+  onCreate,
+  isCreating,
+  initialData,
+}) => {
+  const today = new Date().toISOString().split("T")[0];
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm({
     resolver: zodResolver(offerSchema),
     defaultValues: {
-      discountValue: 0,
-      minOrderValue: 0,
-      validFrom: new Date().toISOString().split('T')[0],
-      validUntil: ""
-    }
+      discountValue: "",
+      minOrderValue: "",
+      validFrom: today,
+      validUntil: "",
+    },
   });
 
   useEffect(() => {
     if (isOpen) {
       if (initialData) {
         reset({
-          discountValue: initialData.discountValue,
-          minOrderValue: initialData.minOrderValue,
-          validFrom: initialData.validFrom ? new Date(initialData.validFrom).toISOString().split('T')[0] : "",
-          validUntil: initialData.validUntil ? new Date(initialData.validUntil).toISOString().split('T')[0] : ""
+          discountValue: initialData.discountValue ?? "",
+          minOrderValue: initialData.minOrderValue ?? "",
+          validFrom: initialData.validFrom
+            ? new Date(initialData.validFrom).toISOString().split("T")[0]
+            : "",
+          validUntil: initialData.validUntil
+            ? new Date(initialData.validUntil).toISOString().split("T")[0]
+            : "",
         });
       } else {
         reset({
-          discountValue: 0,
-          minOrderValue: 0,
-          validFrom: new Date().toISOString().split('T')[0],
-          validUntil: ""
+          discountValue: "",
+          minOrderValue: "",
+          validFrom: new Date().toISOString().split("T")[0],
+          validUntil: "",
         });
       }
     }
   }, [isOpen, reset, initialData]);
-
-  if (!isOpen) return null;
 
   const onFormSubmit = (data) => {
     onCreate(data);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
-        <div className="flex items-center justify-between px-8 py-6 border-b border-gray-100 bg-orange-50/30">
-          <div>
-            <h2 className="text-xl font-bold text-gray-900">{initialData ? "Edit Promotion" : "Create New Offer"}</h2>
-            <p className="text-xs text-gray-500 mt-1">{initialData ? "Update your discount campaign details" : "Automatic flat discount for your customers"}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl hover:bg-white text-gray-400 hover:text-gray-600 transition-all shadow-sm"
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={initialData ? "Edit Offer" : "Create New Offer"}
+      subtitle={
+        initialData
+          ? "Update automatic discount details"
+          : "Offer an automatic flat discount on qualifying bills"
+      }
+      maxWidth="md"
+      fontClassName="font-restaurant"
+      footer={
+        <div className="flex items-center justify-end gap-2.5">
+          <Button variant="secondary" size="lg" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="offer-modal-form"
+            variant="primary"
+            size="lg"
+            loading={isCreating}
           >
-            <X size={20} />
-          </button>
+            {isCreating
+              ? initialData
+                ? "Saving..."
+                : "Creating..."
+              : initialData
+              ? "Save Changes"
+              : "Launch Offer"}
+          </Button>
+        </div>
+      }
+    >
+      <form
+        id="offer-modal-form"
+        onSubmit={handleSubmit(onFormSubmit)}
+        className="p-5 sm:p-6 space-y-4"
+      >
+        <div>
+          <label
+            htmlFor="offer-discount"
+            className="block text-sm font-medium text-gray-700 mb-1.5"
+          >
+            Flat Discount Amount (₹)
+          </label>
+          <div className="relative">
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
+              ₹
+            </span>
+            <input
+              id="offer-discount"
+              type="number"
+              placeholder="e.g. 100"
+              {...register("discountValue")}
+              className="w-full h-10 pl-8 pr-3.5 bg-white border border-gray-200 rounded-lg text-sm text-gray-900 placeholder:text-gray-400 tabular-nums focus:outline-none focus:border-[#ff5e00] focus:ring-2 focus:ring-[#ff5e00]/15 transition-colors"
+            />
+          </div>
+          {errors.discountValue && (
+            <span className="text-red-500 text-xs mt-1 block">
+              {errors.discountValue.message}
+            </span>
+          )}
         </div>
 
-        <form onSubmit={handleSubmit(onFormSubmit)} className="p-8 space-y-5">
-          {/* Discount Value */}
-          <div className="space-y-2">
-            <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-              <Zap size={16} className="text-orange-500" />
-              Flat Discount Amount (₹)
+        <div>
+          <label
+            htmlFor="offer-min-bill"
+            className="block text-sm font-medium text-gray-700 mb-1.5"
+          >
+            Minimum Bill Threshold (₹)
+          </label>
+          <div className="relative">
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
+              ₹
+            </span>
+            <input
+              id="offer-min-bill"
+              type="number"
+              placeholder="e.g. 500"
+              {...register("minOrderValue")}
+              className="w-full h-10 pl-8 pr-3.5 bg-white border border-gray-200 rounded-lg text-sm text-gray-900 placeholder:text-gray-400 tabular-nums focus:outline-none focus:border-[#ff5e00] focus:ring-2 focus:ring-[#ff5e00]/15 transition-colors"
+            />
+          </div>
+          {errors.minOrderValue && (
+            <span className="text-red-500 text-xs mt-1 block">
+              {errors.minOrderValue.message}
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label
+              htmlFor="offer-valid-from"
+              className="block text-sm font-medium text-gray-700 mb-1.5"
+            >
+              Start Date
             </label>
-            <div className="relative">
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold">₹</div>
-              <input
-                type="number"
-                placeholder="e.g. 100"
-                {...register("discountValue")}
-                className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm focus:outline-none focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 transition-all font-semibold"
-              />
-            </div>
-            {errors.discountValue && <p className="text-red-500 text-xs mt-1 ml-2">{errors.discountValue.message}</p>}
+            <input
+              id="offer-valid-from"
+              type="date"
+              min={!initialData ? today : undefined}
+              {...register("validFrom")}
+              className="w-full h-10 px-3 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:border-[#ff5e00] focus:ring-2 focus:ring-[#ff5e00]/15 transition-colors"
+            />
+            {errors.validFrom && (
+              <span className="text-red-500 text-xs mt-1 block">
+                {errors.validFrom.message}
+              </span>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            {/* Min Order Value */}
-            <div className="space-y-2 col-span-2">
-              <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                <IndianRupee size={16} className="text-green-500" />
-                Minimum Bill Threshold (₹)
-              </label>
-              <input
-                type="number"
-                placeholder="e.g. 500"
-                {...register("minOrderValue")}
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm focus:outline-none focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 transition-all font-semibold"
-              />
-              {errors.minOrderValue && <p className="text-red-500 text-xs mt-1">{errors.minOrderValue.message}</p>}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            {/* Valid From */}
-            <div className="space-y-2">
-              <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                <Calendar size={16} className="text-blue-500" />
-                Start Date
-              </label>
-              <input
-                type="date"
-                min={!initialData ? today : undefined}
-                {...register("validFrom")}
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm focus:outline-none focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 transition-all"
-              />
-              {errors.validFrom && <p className="text-red-500 text-xs mt-1">{errors.validFrom.message}</p>}
-            </div>
-
-            {/* Valid Until */}
-            <div className="space-y-2">
-              <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                <Calendar size={16} className="text-red-500" />
-                Expiry Date
-              </label>
-              <input
-                type="date"
-                min={today}
-                {...register("validUntil")}
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm focus:outline-none focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 transition-all"
-              />
-              {errors.validUntil && <p className="text-red-500 text-xs mt-1">{errors.validUntil.message}</p>}
-            </div>
-          </div>
-
-          <div className="flex gap-4 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 px-4 py-3.5 text-sm font-bold text-gray-600 bg-gray-100 rounded-2xl hover:bg-gray-200 transition-all active:scale-95"
+          <div>
+            <label
+              htmlFor="offer-valid-until"
+              className="block text-sm font-medium text-gray-700 mb-1.5"
             >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isCreating}
-              className="flex-[2] px-4 py-3.5 text-sm font-bold text-white bg-gradient-to-r from-orange-500 to-[#ff5e00] rounded-2xl hover:shadow-lg hover:shadow-orange-200 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isCreating ? (initialData ? "Updating..." : "Creating Campaign...") : (initialData ? "Save Changes" : "Launch Offer")}
-            </button>
+              Expiry Date
+            </label>
+            <input
+              id="offer-valid-until"
+              type="date"
+              min={!initialData ? today : undefined}
+              {...register("validUntil")}
+              className="w-full h-10 px-3 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:border-[#ff5e00] focus:ring-2 focus:ring-[#ff5e00]/15 transition-colors"
+            />
+            {errors.validUntil && (
+              <span className="text-red-500 text-xs mt-1 block">
+                {errors.validUntil.message}
+              </span>
+            )}
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+      </form>
+    </Modal>
   );
 };
 

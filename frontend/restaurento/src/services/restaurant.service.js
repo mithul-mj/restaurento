@@ -80,9 +80,9 @@ const restaurantService = {
         });
         return response.data;
     },
-    getEarnings: async ({ page, limit, status, search, date, startDate, endDate }) => {
+    getEarnings: async ({ page, limit, status, search, date, startDate, endDate, all }) => {
         const response = await api.get("/restaurant/earnings", {
-            params: { page, limit, status, search, date, startDate, endDate }
+            params: { page, limit, status, search, date, startDate, endDate, all }
         });
         return response.data;
     }

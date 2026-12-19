@@ -17,6 +17,17 @@
     font-family: 'Outfit', sans-serif;
 }
 
+.font-admin,
+.font-restaurant {
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+body:has(.font-admin, .font-restaurant) .swal2-popup {
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
 @layer utilities {
     .no-scrollbar::-webkit-scrollbar {
         display: none;

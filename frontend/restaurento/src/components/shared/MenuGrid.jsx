@@ -16,34 +16,33 @@ const MenuGrid = ({ items = [], activeTab, emptyStateMessage }) => {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
       {items.map((item, index) => (
         <div
           key={item.id || index}
-          className="bg-white border border-gray-100 rounded-xl p-3 flex gap-4 hover:shadow-lg hover:border-orange-100 transition-all duration-300 group">
-          <div className="w-24 h-24 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100">
+          className="bg-white border border-gray-200/80 rounded-xl p-3 flex gap-3.5 hover:border-gray-300 transition-colors group min-w-0">
+          <div className="w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100">
             <img
               src={
                 getImageUrl(item.image) ||
                 "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200"
               }
               alt={item.name}
-              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-              style={{ minHeight: "6rem", minWidth: "6rem" }}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
           </div>
-          <div className="flex-1 flex flex-col justify-between py-1">
-            <div>
-              <h4 className="font-bold text-gray-900 line-clamp-1">
+          <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+            <div className="min-w-0">
+              <h4 className="text-sm font-medium text-gray-900 line-clamp-1">
                 {item.name}
               </h4>
-              <p className="text-xs text-gray-500 line-clamp-2 mt-1">
+              <p className="text-xs text-gray-500 line-clamp-2 mt-0.5">
                 {item.description ||
                   item.desc ||
-                  "Deeply flavorful dish prepared with fresh ingredients."}
+                  "Freshly prepared house specialty."}
               </p>
             </div>
-            <div className="font-bold text-[#ff5e00] text-sm mt-2">
+            <div className="font-semibold text-[#ff5e00] text-sm mt-1.5 tabular-nums">
               {typeof item.price === "number" ? `₹${item.price}` : item.price}
             </div>
           </div>

@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { X, CloudUpload } from "lucide-react";
+import { CloudUpload } from "lucide-react";
 import ImageCropper from "../../common/ImageCropper";
 import { showToast } from "../../../utils/alert";
 import { bannerSchema } from "../../../schemas/bannerSchema";
+import AdminModal from "../ui/AdminModal";
+import AdminButton from "../ui/AdminButton";
 
 const CreateBannerModal = ({ isOpen, onClose, onCreate, isCreating, initialData }) => {
     const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm({
@@ -45,8 +47,6 @@ const CreateBannerModal = ({ isOpen, onClose, onCreate, isCreating, initialData 
             if (fileInputRef.current) fileInputRef.current.value = "";
         }
     }, [isOpen, initialData, reset]);
-
-    if (!isOpen) return null;
 
     const handleFileSelect = (file) => {
         if (file) {
@@ -98,32 +98,54 @@ const CreateBannerModal = ({ isOpen, onClose, onCreate, isCreating, initialData 
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-            {cropperOpen && (
-                <div style={{ position: 'fixed', zIndex: 9999 }}>
-                    <ImageCropper
-                        imageSrc={tempImageSrc}
-                        onCropComplete={handleCropComplete}
-                        onCancel={() => setCropperOpen(false)}
-                        aspect={16 / 5}
-                    />
-                </div>
-            )}
-
-            <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
-                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                    <h2 className="text-lg font-bold text-gray-900">{initialData ? "Edit Banner" : "Create New Banner"}</h2>
-                    <button
+        <AdminModal
+            isOpen={isOpen}
+            onClose={onClose}
+            maxWidth="lg"
+            title={initialData ? "Edit Banner" : "Add New Banner"}
+            subtitle="Upload a 16:5 promotional banner and optional destination URL"
+            footer={
+                <div className="flex gap-3">
+                    <AdminButton
+                        variant="secondary"
+                        size="lg"
                         onClick={onClose}
-                        className="p-2 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+                        className="flex-1"
                     >
-                        <X size={20} />
-                    </button>
+                        Cancel
+                    </AdminButton>
+                    <AdminButton
+                        type="submit"
+                        form="banner-modal-form"
+                        variant="primary"
+                        size="lg"
+                        disabled={!imageFile && !initialData}
+                        loading={isCreating}
+                        className="flex-1"
+                    >
+                        {isCreating ? "Saving..." : (initialData ? "Update Banner" : "Save Banner")}
+                    </AdminButton>
                 </div>
-
-                <form onSubmit={handleSubmit(onFormSubmit)} className="p-6 space-y-6">
-                    <div className="space-y-2">
-                        <label className="text-sm font-semibold text-gray-900">Banner Image</label>
+            }
+            overlayContent={
+                cropperOpen ? (
+                    <div
+                        className="fixed inset-0 z-[9999]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <ImageCropper
+                            imageSrc={tempImageSrc}
+                            onCropComplete={handleCropComplete}
+                            onCancel={() => setCropperOpen(false)}
+                            aspect={16 / 5}
+                        />
+                    </div>
+                ) : null
+            }
+        >
+            <form id="banner-modal-form" onSubmit={handleSubmit(onFormSubmit)} className="p-5 sm:p-6 space-y-4">
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-gray-700 block">Banner Image</label>
                         <div
                             onClick={() => fileInputRef.current?.click()}
                             onDragOver={(e) => e.preventDefault()}
@@ -131,7 +153,7 @@ const CreateBannerModal = ({ isOpen, onClose, onCreate, isCreating, initialData 
                                 e.preventDefault();
                                 handleFileSelect(e.dataTransfer.files[0]);
                             }}
-                            className="relative flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-[#ff5e00] hover:bg-orange-50/10 transition-colors bg-gray-50 group"
+                            className="relative flex flex-col items-center justify-center w-full h-40 sm:h-48 border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-[#ff5e00] hover:bg-orange-50/20 transition-colors bg-gray-50/70 group"
                         >
                             {previewUrl ? (
                                 <img
@@ -141,11 +163,11 @@ const CreateBannerModal = ({ isOpen, onClose, onCreate, isCreating, initialData 
                                 />
                             ) : (
                                 <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                    <div className="p-3 mb-3 rounded-full bg-orange-50 text-[#ff5e00]">
-                                        <CloudUpload size={24} />
+                                    <div className="p-2.5 mb-2.5 rounded-full bg-orange-50 text-[#ff5e00]">
+                                        <CloudUpload size={22} />
                                     </div>
-                                    <p className="mb-2 text-sm text-gray-900 font-medium">Click to upload</p>
-                                    <p className="absolute bottom-3 right-4 text-xs text-gray-400">Rec. 1600x500</p>
+                                    <p className="mb-1 text-sm text-gray-900 font-medium">Click to upload</p>
+                                    <p className="absolute bottom-3 right-3 text-xs text-gray-400">Rec. 1600×500</p>
                                 </div>
                             )}
                             <input
@@ -158,20 +180,20 @@ const CreateBannerModal = ({ isOpen, onClose, onCreate, isCreating, initialData 
                         </div>
                     </div>
 
-                    <div className="space-y-2">
-                        <label className="text-sm font-semibold text-gray-900">Banner Link</label>
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-gray-700 block">Banner Link</label>
                         <input
                             type="text"
-                            placeholder="e.g., https://mithul-mj.github.io/"
+                            placeholder="e.g., https://example.com/promo"
                             {...register("targetLink")}
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/20 focus:border-[#ff5e00] transition-all placeholder:text-gray-400"
+                            className="w-full h-10 px-3.5 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5e00]/15 focus:border-[#ff5e00] transition-colors placeholder:text-gray-400"
                         />
-                        {errors.targetLink && <p className="text-red-500 text-xs mt-1">{errors.targetLink.message}</p>}
+                        {errors.targetLink && <p className="text-red-500 text-xs">{errors.targetLink.message}</p>}
                     </div>
 
-                    <div className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-xl">
+                    <div className="flex items-center justify-between p-3.5 bg-gray-50/70 border border-gray-200/80 rounded-xl">
                         <div>
-                            <p className="text-sm font-bold text-gray-900">Status</p>
+                            <p className="text-sm font-medium text-gray-900">Status</p>
                             <p className="text-xs text-gray-500 mt-0.5">Visible to customers</p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
@@ -180,29 +202,11 @@ const CreateBannerModal = ({ isOpen, onClose, onCreate, isCreating, initialData 
                                 className="sr-only peer"
                                 {...register("isActive")}
                             />
-                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-orange-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#ff5e00]"></div>
+                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-[#ff5e00]/25 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#ff5e00]"></div>
                         </label>
                     </div>
-
-                    <div className="flex gap-3 pt-2">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="flex-1 px-4 py-3 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={(!imageFile && !initialData) || isCreating}
-                            className="flex-1 px-4 py-3 text-sm font-semibold text-white bg-[#ff5e00] rounded-xl hover:bg-[#e05200] transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm shadow-orange-200"
-                        >
-                            {isCreating ? "Saving..." : (initialData ? "Update Banner" : "Save Banner")}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+            </form>
+        </AdminModal>
     );
 };
 

@@ -105,26 +105,26 @@ export const showScheduleClosure = () => {
         ...swalStandardOptions,
         title: 'Schedule Temporary Closure',
         html: `
-            <div class="text-left space-y-4 py-2">
-                <p class="text-sm text-gray-500 mb-4 font-medium">Set a date and time for your restaurant to automatically re-open and decide if you want to cancel existing bookings.</p>
+            <div class="text-left space-y-4 py-1">
+                <p class="text-sm text-gray-500">Set a date and time for your restaurant to automatically re-open and decide whether to cancel existing bookings.</p>
                 <div>
-                    <div class="grid grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2 ml-1">Date</label>
-                            <input id="closedTillDate" type="date" class="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#ff5e00] outline-none text-sm font-bold" min="${new Date().toISOString().split('T')[0]}">
+                            <label class="block text-xs font-medium text-gray-600 mb-1.5">Re-open Date</label>
+                            <input id="closedTillDate" type="date" class="w-full h-10 px-3 bg-white border border-gray-200 rounded-lg focus:border-[#ff5e00] outline-none text-sm font-medium text-gray-900" min="${new Date().toISOString().split('T')[0]}">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2 ml-1">Time</label>
-                            <input id="closedTillTime" type="time" class="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#ff5e00] outline-none text-sm font-bold" value="09:00">
+                            <label class="block text-xs font-medium text-gray-600 mb-1.5">Re-open Time</label>
+                            <input id="closedTillTime" type="time" class="w-full h-10 px-3 bg-white border border-gray-200 rounded-lg focus:border-[#ff5e00] outline-none text-sm font-medium text-gray-900" value="09:00">
                         </div>
                     </div>
-                    <div id="bookingInfo" class="mt-2 text-[11px] font-bold text-orange-600 hidden animate-in fade-in slide-in-from-top-1">
+                    <div id="bookingInfo" class="mt-2.5 text-xs font-medium text-orange-600 hidden animate-in fade-in slide-in-from-top-1">
                         <span id="bookingCount">0</span> bookings will be affected in this period
                     </div>
                 </div>
-                <div class="flex items-start gap-3 p-4 bg-red-50 border border-red-100 rounded-xl mt-4">
-                    <input id="shouldCancelBookings" type="checkbox" class="w-4 h-4 mt-0.5 text-[#ff5e00] rounded focus:ring-[#ff5e00] cursor-pointer">
-                    <label for="shouldCancelBookings" class="text-xs font-bold text-red-800 cursor-pointer leading-relaxed">
+                <div class="flex items-start gap-3 p-3.5 bg-red-50/70 border border-red-200/70 rounded-xl mt-3">
+                    <input id="shouldCancelBookings" type="checkbox" class="w-4 h-4 mt-0.5 accent-[#ff5e00] rounded cursor-pointer shrink-0">
+                    <label for="shouldCancelBookings" class="text-xs font-medium text-red-800 cursor-pointer leading-relaxed">
                         Cancel and refund all existing bookings during this period
                     </label>
                 </div>

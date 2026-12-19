@@ -1,13 +1,14 @@
 import React, { useState } from "react";
 import { useFormContext } from "react-hook-form";
+import { useSelector } from "react-redux";
 import { Clock, ChefHat, Users, Wallet } from "lucide-react";
-import { minutesToTime, formatTime12Hour } from "../../utils/timeUtils";
+import { formatTime12Hour } from "../../utils/timeUtils";
 import { getImageUrl } from "../../utils/imageUtils";
 import ImageGallery from "../shared/ImageGallery";
 import MenuGrid from "../shared/MenuGrid";
 import TimeSlotViewer from "../shared/TimeSlotViewer";
+import Card from "../ui/Card";
 
-// Day names constant - index determines the day (0=Monday, 1=Tuesday, etc.)
 const DAY_NAMES = [
   "Monday",
   "Tuesday",
@@ -19,6 +20,7 @@ const DAY_NAMES = [
 ];
 
 const Step5Review = () => {
+  const { user } = useSelector((state) => state.auth);
   const {
     watch,
     register,
@@ -37,13 +39,8 @@ const Step5Review = () => {
   } = watch();
 
   const [activeTab, setActiveTab] = useState("Dinner");
-
   const days = openingHours?.days || [];
-
-  /* State related to slot viewing has been moved to TimeSlotViewer */
-
-  const displayTags =
-    tags && tags.length > 0 ? tags : ["Fine Dining", "Authentic", "Romantic"];
+  const displayTags = Array.isArray(tags) ? tags : [];
 
   const menuItems = rawMenuItems || [];
   const filteredItems = menuItems.filter((item) => {
@@ -51,166 +48,151 @@ const Step5Review = () => {
     return cats.includes(activeTab);
   });
 
-  const previewUrls = (Array.isArray(images) ? images : [])
+  const displayImages = (Array.isArray(images) ? images : [])
     .map(getImageUrl)
     .filter(Boolean);
 
-  // ImageGallery component now handles fallbacks internally
-  const displayImages = previewUrls;
-
-
+  const headingName =
+    restaurantName || user?.restaurantName || "Your Restaurant";
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-500 space-y-8 font-inter">
-      <div className="space-y-6">
-        <ImageGallery images={displayImages} />
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight">
+          Review & Submit
+        </h2>
+        <p className="text-sm text-gray-500 mt-1">
+          Verify your restaurant details, opening schedule, and menu before finishing setup.
+        </p>
       </div>
 
-      <div className="max-w-5xl mx-auto">
-        <div className="space-y-12">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-start">
-            <section className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm h-full">
-              <div className="flex items-center gap-2 mb-3">
-                <ChefHat className="text-[#ff5e00]" size={20} />
-                <h2 className="text-xl font-bold text-gray-900">
-                  About {restaurantName || "The Restaurant"}
-                </h2>
-              </div>
+      <ImageGallery images={displayImages} />
 
-              <div className="flex flex-wrap gap-2 mb-4">
-                {displayTags.map((tag, i) => (
-                  <span
-                    key={i}
-                    className="px-2.5 py-1 bg-orange-50 text-orange-600 text-xs font-medium rounded-full border border-orange-100">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <p className="text-gray-600 leading-relaxed text-sm">
-                {description ||
-                  "Experience culinary excellence with our carefully curated menu and ambiance. Join us for an unforgettable dining journey."}
-              </p>
-              <div className="grid grid-cols-2 gap-4 mt-6 pt-6 border-t border-gray-100">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-orange-50 rounded-lg">
-                    <Users className="text-[#ff5e00]" size={16} />
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500 font-medium">
-                      Seating Capacity
-                    </p>
-                    <p className="font-bold text-gray-900 text-sm">
-                      {totalSeats || 0} Seats
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-orange-50 rounded-lg">
-                    <Wallet className="text-[#ff5e00]" size={16} />
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500 font-medium">
-                      Average Price
-                    </p>
-                    <p className="font-bold text-gray-900 text-sm">
-                      ₹{slotPrice || 0} / person
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </section>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <Card title={`About ${headingName}`} icon={ChefHat} className="h-full">
+          {displayTags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mb-3">
+              {displayTags.map((tag, i) => (
+                <span
+                  key={i}
+                  className="px-2.5 py-0.5 bg-orange-50 text-[#ff5e00] text-xs font-medium rounded-full border border-orange-100"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+          <p className="text-gray-600 leading-relaxed text-sm">
+            {description || "No description provided."}
+          </p>
 
-            <section className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm h-full">
-              <div className="flex items-center gap-2 mb-4">
-                <Clock className="text-[#ff5e00]" size={20} />
-                <h2 className="text-xl font-bold text-gray-900">
-                  Opening Hours
-                </h2>
+          <div className="grid grid-cols-2 gap-4 mt-5 pt-4 border-t border-gray-100">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-orange-50 border border-orange-100 flex items-center justify-center shrink-0">
+                <Users className="text-[#ff5e00]" size={16} />
               </div>
-              <div className="space-y-5 text-sm">
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 p-1.5 bg-orange-50 rounded-lg">
-                    <Clock className="text-[#ff5e00]" size={16} />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-bold text-gray-900 mb-2">
-                      Weekly Schedule
-                    </p>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-                      {days.map((day, i) => (
-                        <p
-                          key={i}
-                          className={`flex justify-between text-xs ${day.isClosed ? "text-gray-400" : "text-gray-600"}`}>
-                          <span className="font-medium w-16">
-                            {DAY_NAMES[i].substring(0, 3)}
-                          </span>
-                          {day.isClosed ? (
-                            <span className="italic">Closed</span>
-                          ) : (
-                            <span>
-                              {formatTime12Hour(day.startTime)} -{" "}
-                              {formatTime12Hour(day.endTime)}
-                            </span>
-                          )}
-                        </p>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-          </div>
-
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 mb-4">Time Slots</h2>
-            <TimeSlotViewer days={days} />
-          </section>
-
-          <section className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
-              <div className="flex gap-2">
-                {["Breakfast", "Lunch", "Dinner"].map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setActiveTab(tab)}
-                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${activeTab === tab
-                      ? "bg-gray-900 text-white shadow-md"
-                      : "bg-gray-50 text-gray-500 hover:bg-gray-100"
-                      }`}>
-                    {tab}
-                  </button>
-                ))}
+              <div className="min-w-0">
+                <p className="text-xs text-gray-500">Seating Capacity</p>
+                <p className="font-semibold text-gray-900 text-sm tabular-nums">
+                  {totalSeats || 0} Seats
+                </p>
               </div>
             </div>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-orange-50 border border-orange-100 flex items-center justify-center shrink-0">
+                <Wallet className="text-[#ff5e00]" size={16} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-gray-500">Price Per Person</p>
+                <p className="font-semibold text-gray-900 text-sm tabular-nums">
+                  ₹{slotPrice || 0}
+                </p>
+              </div>
+            </div>
+          </div>
+        </Card>
 
-            <MenuGrid items={filteredItems} activeTab={activeTab} />
-          </section>
-
-          <div className="pt-6 mt-8 border-t border-gray-100">
-            <div className="flex items-start gap-3 p-5 bg-orange-50 rounded-xl mb-4 border border-orange-100/50">
-              <input
-                type="checkbox"
-                {...register("termsAccepted")}
-                id="terms"
-                className="mt-1 w-4 h-4 accent-[#ff5e00] cursor-pointer"
-              />
-              <div>
-                <label
-                  htmlFor="terms"
-                  className="text-sm text-gray-700 font-medium cursor-pointer leading-tight block">
-                  I confirm that all the information provided is accurate and I
-                  grant permission to verify my business details.
-                </label>
-                {errors.termsAccepted && (
-                  <p className="text-red-500 text-xs mt-1 font-bold">
-                    {errors.termsAccepted.message}
-                  </p>
+        <Card title="Opening Hours" icon={Clock} className="h-full">
+          <div className="space-y-2.5">
+            {days.map((day, i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between text-xs sm:text-sm py-1 border-b border-gray-100 last:border-0"
+              >
+                <span className="font-medium text-gray-700 w-24 shrink-0">
+                  {DAY_NAMES[i]}
+                </span>
+                {day.isClosed ? (
+                  <span className="text-red-500 font-medium">Closed</span>
+                ) : (
+                  <span className="text-gray-600 tabular-nums">
+                    {formatTime12Hour(day.startTime)} –{" "}
+                    {formatTime12Hour(day.endTime)}
+                  </span>
                 )}
               </div>
-            </div>
+            ))}
           </div>
-        </div>
+        </Card>
+      </div>
+
+      <Card title="Generated Time Slots">
+        <TimeSlotViewer days={days} />
+      </Card>
+
+      <Card
+        title="Menu Preview"
+        headerRight={
+          <div
+            role="tablist"
+            aria-label="Menu preview category"
+            className="inline-flex bg-gray-50 border border-gray-200/70 p-0.5 rounded-lg gap-1"
+          >
+            {["Breakfast", "Lunch", "Dinner"].map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                  activeTab === tab
+                    ? "bg-white text-[#ff5e00] font-semibold shadow-sm"
+                    : "text-gray-500 hover:text-gray-800"
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+        }
+      >
+        <MenuGrid items={filteredItems} activeTab={activeTab} />
+      </Card>
+
+      <div className="p-4 bg-orange-50/70 rounded-xl border border-orange-200/70">
+        <label
+          htmlFor="terms"
+          className="flex items-start gap-3 cursor-pointer"
+        >
+          <input
+            type="checkbox"
+            {...register("termsAccepted")}
+            id="terms"
+            className="mt-0.5 w-4 h-4 accent-[#ff5e00] rounded cursor-pointer shrink-0"
+          />
+          <div>
+            <span className="text-sm text-gray-800 font-medium leading-snug block">
+              I confirm that all the information provided is accurate and grant
+              permission to verify my business details.
+            </span>
+            {errors.termsAccepted && (
+              <p className="text-red-500 text-xs mt-1">
+                {errors.termsAccepted.message}
+              </p>
+            )}
+          </div>
+        </label>
       </div>
     </div>
   );

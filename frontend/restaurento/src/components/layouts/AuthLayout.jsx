@@ -21,7 +21,7 @@ const AuthLayout = ({
             </div>
 
 
-            <div className={`w-full md:w-1/2 lg:w-1/2 flex flex-col justify-center items-center p-6 md:p-12 overflow-y-auto relative ${reverse ? 'order-1' : ''}`}>
+            <div className={`w-full md:w-1/2 lg:w-1/2 flex flex-col justify-center items-center p-6 md:p-8 lg:p-12 overflow-y-auto relative ${reverse ? 'order-1' : ''}`}>
 
 
                 <div className="absolute inset-0 z-0 md:hidden">

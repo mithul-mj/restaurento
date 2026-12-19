@@ -14,8 +14,15 @@ const ImageCropper = ({ imageSrc, onCropComplete, onCancel, aspect = 16 / 9 }) =
     useEffect(() => {
         // Ensure the container is fully rendered before mounting Cropper
         const timer = setTimeout(() => setIsLoaded(true), 200);
-        return () => clearTimeout(timer);
-    }, []);
+        const handleEscape = (e) => {
+            if (e.key === 'Escape') onCancel?.();
+        };
+        document.addEventListener('keydown', handleEscape);
+        return () => {
+            clearTimeout(timer);
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, [onCancel]);
 
     const onCropChange = (crop) => {
         setCrop(crop);
@@ -40,22 +47,32 @@ const ImageCropper = ({ imageSrc, onCropComplete, onCancel, aspect = 16 / 9 }) =
     };
 
     const modalContent = (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-2xl w-full max-w-4xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
-                <div className="p-4 border-b flex justify-between items-center bg-white shrink-0">
+        <div
+            className="fixed inset-0 z-[99999] flex items-center justify-center bg-gray-900/70 backdrop-blur-[2px] p-3 sm:p-4"
+            onClick={onCancel}
+        >
+            <div
+                role="dialog"
+                aria-modal="true"
+                onClick={(e) => e.stopPropagation()}
+                className="bg-white rounded-2xl border border-gray-200/80 w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
+            >
+                <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center bg-white shrink-0">
                     <div>
-                        <h3 className="font-bold text-xl text-gray-800">Adjust Photo</h3>
-                        <p className="text-xs text-gray-500 mt-0.5">Drag to reposition, use slider to zoom</p>
+                        <h3 className="font-semibold text-base sm:text-lg text-gray-900">Adjust Photo</h3>
+                        <p className="text-xs text-gray-500 mt-0.5">Drag to reposition and zoom to frame</p>
                     </div>
                     <button
+                        type="button"
+                        aria-label="Close photo cropper"
                         onClick={onCancel}
-                        className="p-2 hover:bg-gray-100 rounded-full text-gray-400 hover:text-gray-600 transition-colors"
+                        className="p-2 -mr-1.5 hover:bg-gray-100 rounded-lg text-gray-400 hover:text-gray-700 transition-colors"
                     >
-                        <X size={24} />
+                        <X size={18} />
                     </button>
                 </div>
 
-                <div className="relative flex-1 min-h-[300px] bg-gray-900 w-full overflow-hidden">
+                <div className="relative flex-1 min-h-[260px] sm:min-h-[340px] bg-gray-900 w-full overflow-hidden">
                     {isLoaded && (
                         <Cropper
                             image={imageSrc}
@@ -79,13 +96,15 @@ const ImageCropper = ({ imageSrc, onCropComplete, onCancel, aspect = 16 / 9 }) =
                     )}
                 </div>
 
-                <div className="p-4 bg-white border-t space-y-4 shrink-0">
-                    <div className="flex items-center gap-4 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                <div className="px-5 py-4 bg-white border-t border-gray-100 space-y-4 shrink-0">
+                    <div className="flex items-center gap-3 bg-gray-50 px-3 py-2.5 rounded-lg border border-gray-200/70">
                         <button
+                            type="button"
+                            aria-label="Zoom out"
                             onClick={() => setZoom(Math.max(1, zoom - 0.1))}
-                            className="p-1 hover:bg-gray-200 rounded text-gray-500"
+                            className="p-1.5 hover:bg-gray-200/70 rounded-md text-gray-500 transition-colors"
                         >
-                            <ZoomOut size={20} />
+                            <ZoomOut size={18} />
                         </button>
                         <input
                             type="range"
@@ -93,23 +112,25 @@ const ImageCropper = ({ imageSrc, onCropComplete, onCancel, aspect = 16 / 9 }) =
                             min={1}
                             max={3}
                             step={0.01}
-                            aria-labelledby="Zoom"
+                            aria-label="Zoom level"
                             onChange={(e) => setZoom(parseFloat(e.target.value))}
                             className="w-full h-1.5 bg-gray-200 rounded-full appearance-none cursor-pointer accent-[#ff5e00]"
                         />
                         <button
+                            type="button"
+                            aria-label="Zoom in"
                             onClick={() => setZoom(Math.min(3, zoom + 0.1))}
-                            className="p-1 hover:bg-gray-200 rounded text-gray-500"
+                            className="p-1.5 hover:bg-gray-200/70 rounded-md text-gray-500 transition-colors"
                         >
-                            <ZoomIn size={20} />
+                            <ZoomIn size={18} />
                         </button>
                     </div>
 
-                    <div className="flex items-center justify-end gap-4 pb-2">
+                    <div className="flex items-center justify-end gap-2.5">
                         <button
                             type="button"
                             onClick={onCancel}
-                            className="px-6 py-2.5 text-sm font-bold text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-all"
+                            className="h-9 px-4 text-xs sm:text-sm font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg transition-colors"
                         >
                             Discard
                         </button>
@@ -117,10 +138,10 @@ const ImageCropper = ({ imageSrc, onCropComplete, onCancel, aspect = 16 / 9 }) =
                             type="button"
                             onClick={handleSave}
                             disabled={!isLoaded}
-                            className="px-10 py-2.5 text-sm font-bold text-white bg-[#ff5e00] rounded-xl hover:bg-[#e65500] shadow-lg shadow-orange-100 transition-all flex items-center gap-2 disabled:opacity-50"
+                            className="h-9 px-5 text-xs sm:text-sm font-medium text-white bg-[#ff5e00] rounded-lg hover:bg-[#e05200] transition-colors inline-flex items-center gap-1.5 disabled:opacity-45"
                         >
-                            <Check size={18} />
-                            Apply Changes
+                            <Check size={16} />
+                            Apply Photo
                         </button>
                     </div>
                 </div>

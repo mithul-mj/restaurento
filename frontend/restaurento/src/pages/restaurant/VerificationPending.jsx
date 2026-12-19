@@ -1,154 +1,197 @@
-import React, { useEffect, useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
-import { XCircle, AlertCircle, ArrowRight, Ban, LogOut } from 'lucide-react';
-import restaurantService from '../../services/restaurant.service';
-import authService from '../../services/auth.service';
-import { logout } from '../../redux/slices/authSlice';
+import React, { useEffect, useState } from "react";
+import { useSelector, useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import {
+  XCircle,
+  AlertCircle,
+  ArrowRight,
+  Ban,
+  LogOut,
+  Clock,
+} from "lucide-react";
+import restaurantService from "../../services/restaurant.service";
+import authService from "../../services/auth.service";
+import { logout } from "../../redux/slices/authSlice";
+import Card from "../../components/ui/Card";
+import Button from "../../components/ui/Button";
 
 const VerificationPending = () => {
-    const { user } = useSelector(state => state.auth);
-    const dispatch = useDispatch();
-    const navigate = useNavigate();
-    const [rejectionReason, setRejectionReason] = useState(null);
+  const { user } = useSelector((state) => state.auth);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [rejectionReason, setRejectionReason] = useState(null);
 
-    useEffect(() => {
-        if (user?.verificationStatus === 'rejected' || user?.verificationStatus === 'banned') {
-            const fetchReason = async () => {
-                try {
-                    const { restaurant } = await restaurantService.getProfile();
-                    if (restaurant.verificationHistory?.length > 0) {
-                        const latestEntry = restaurant.verificationHistory[restaurant.verificationHistory.length - 1];
-                        if (latestEntry) {
-                            setRejectionReason(latestEntry.reason);
-                        }
-                    }
-                } catch (e) {
-                    console.error("Failed to fetch rejection reason", e);
-                }
-            };
-            fetchReason();
-        }
-    }, [user]);
-
-    const isRejected = user?.verificationStatus === 'rejected';
-    const isBanned = user?.verificationStatus === 'banned';
-
-    const handleSignOut = async () => {
+  useEffect(() => {
+    if (
+      user?.verificationStatus === "rejected" ||
+      user?.verificationStatus === "banned"
+    ) {
+      const fetchReason = async () => {
         try {
-            await authService.logout("RESTAURANT");
-            dispatch(logout());
-            navigate('/restaurant/login');
-        } catch (error) {
-            console.error("Logout failed:", error);
-            dispatch(logout());
-            navigate('/restaurant/login');
+          const { restaurant } = await restaurantService.getProfile();
+          if (restaurant.verificationHistory?.length > 0) {
+            const latestEntry =
+              restaurant.verificationHistory[
+                restaurant.verificationHistory.length - 1
+              ];
+            if (latestEntry) {
+              setRejectionReason(latestEntry.reason);
+            }
+          }
+        } catch (e) {
+          console.error("Failed to fetch rejection reason", e);
         }
-    };
+      };
+      fetchReason();
+    }
+  }, [user]);
 
-    return (
-        <div className="min-h-screen bg-[#F8F9FB] flex flex-col items-center justify-center p-6 text-center">
+  const isRejected = user?.verificationStatus === "rejected";
+  const isBanned = user?.verificationStatus === "banned";
 
-            <div className="flex justify-center mb-6 animate-fade-in-down">
-                <img
-                    src="/LogoWithText.png"
-                    alt="Restaurento"
-                    className="h-28 w-auto"
-                />
-            </div>
+  const handleSignOut = async () => {
+    try {
+      await authService.logout("RESTAURANT");
+    } catch (error) {
+      console.error("Logout failed:", error);
+    } finally {
+      dispatch(logout());
+      navigate("/restaurant/login");
+    }
+  };
 
-            {isBanned ? (
-                <div className="max-w-2xl animate-fade-in-up">
-                    <div className="flex justify-center mb-6">
-                        <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center">
-                            <Ban className="text-red-600" size={40} />
-                        </div>
-                    </div>
-
-                    <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4 tracking-tight leading-tight">
-                        Account Suspended
-                    </h1>
-
-                    <div className="bg-red-50 border border-red-100 p-6 rounded-2xl mb-8 text-left max-w-lg mx-auto">
-                        <h3 className="font-bold text-red-900 mb-2 flex items-center gap-2">
-                            <AlertCircle size={18} />
-                            Notice:
-                        </h3>
-                        <p className="text-red-700 leading-relaxed font-medium mb-4">
-                            Your account has been permanently suspended due to repeated verification failures or policy violations.
-                        </p>
-                        {rejectionReason && (
-                            <div className="pt-4 border-t border-red-200">
-                                <h4 className="font-bold text-red-800 text-sm mb-1">Reason for Ban:</h4>
-                                <p className="text-red-600 text-sm italic">"{rejectionReason}"</p>
-                            </div>
-                        )}
-                    </div>
-
-                    <button
-                        onClick={handleSignOut}
-                        className="px-8 py-4 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold transition-all shadow-lg shadow-red-200 hover:-translate-y-1 flex items-center justify-center gap-2 mx-auto"
-                    >
-                        Logout
-                        <LogOut size={20} />
-                    </button>
-                </div>
-            ) : isRejected ? (
-                <div className="max-w-2xl animate-fade-in-up">
-                    <div className="flex justify-center mb-6">
-                        <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center">
-                            <XCircle className="text-red-500" size={40} />
-                        </div>
-                    </div>
-
-                    <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4 tracking-tight leading-tight">
-                        Application Action Required
-                    </h1>
-
-                    <div className="bg-red-50 border border-red-100 p-6 rounded-2xl mb-8 text-left max-w-lg mx-auto">
-                        <h3 className="font-bold text-red-900 mb-2 flex items-center gap-2">
-                            <AlertCircle size={18} />
-                            Reason for Rejection:
-                        </h3>
-                        <p className="text-red-700 leading-relaxed font-medium">
-                            {rejectionReason || "Please review your application details and documents."}
-                        </p>
-                    </div>
-
-                    <button
-                        onClick={() => navigate('/restaurant/pre-approval')}
-                        className="px-8 py-4 bg-[#ff5e00] hover:bg-[#e05200] text-white rounded-xl font-bold transition-all shadow-lg shadow-orange-200 hover:-translate-y-1 flex items-center justify-center gap-2 mx-auto"
-                    >
-                        Edit Application
-                        <ArrowRight size={20} />
-                    </button>
-                </div>
-            ) : (
-                <div className="max-w-2xl animate-fade-in-up">
-                    <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4 tracking-tight leading-tight">
-                        Your Restaurant details are being<br className="hidden md:block" /> verified by Admin!
-                    </h1>
-
-                    <p className="text-gray-500 text-lg font-medium">
-                        The admin will respond within 24 hrs after the submission.
-                    </p>
-
-                    <div className="mt-12 flex justify-center">
-                        <div className="relative">
-                            <div className="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center animate-pulse overflow-hidden p-4">
-                                <img src="/log.png" alt="Restaurento" className="w-full h-full object-contain" />
-                            </div>
-                            <div className="absolute top-0 left-0 w-16 h-16 border-4 border-[#ff5e00]/20 rounded-full animate-spin-slow" style={{ animationDuration: '3s' }} />
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            <div className="absolute bottom-6 text-gray-400 text-xs font-medium">
-                &copy; {new Date().getFullYear()} Restaurento Inc.
-            </div>
+  return (
+    <div className="min-h-screen bg-[#f8f9fb] font-restaurant antialiased flex flex-col items-center justify-between p-4 sm:p-6">
+      <div className="w-full max-w-lg my-auto py-8 text-center">
+        <div className="flex justify-center mb-6">
+          <img
+            src="/text.png"
+            alt="Restaurento"
+            className="h-9 sm:h-11 w-auto"
+          />
         </div>
-    );
+
+        <Card className="p-6 sm:p-8">
+          {isBanned ? (
+            <div className="space-y-5">
+              <div className="w-14 h-14 bg-red-50 border border-red-100 rounded-full flex items-center justify-center mx-auto text-red-600">
+                <Ban size={26} />
+              </div>
+
+              <div>
+                <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight">
+                  Account Suspended
+                </h1>
+                <p className="text-sm text-gray-500 mt-1.5">
+                  Your account has been suspended due to repeated verification
+                  failures or policy violations.
+                </p>
+              </div>
+
+              {rejectionReason && (
+                <div className="bg-red-50/70 border border-red-200/70 p-4 rounded-xl text-left">
+                  <h2 className="text-xs font-semibold text-red-800 flex items-center gap-1.5 mb-1">
+                    <AlertCircle size={14} />
+                    <span>Reason for Suspension</span>
+                  </h2>
+                  <p className="text-xs sm:text-sm text-red-700">
+                    {rejectionReason}
+                  </p>
+                </div>
+              )}
+
+              <Button
+                variant="danger-soft"
+                size="lg"
+                icon={LogOut}
+                onClick={handleSignOut}
+                className="w-full"
+              >
+                Log Out
+              </Button>
+            </div>
+          ) : isRejected ? (
+            <div className="space-y-5">
+              <div className="w-14 h-14 bg-red-50 border border-red-100 rounded-full flex items-center justify-center mx-auto text-red-500">
+                <XCircle size={26} />
+              </div>
+
+              <div>
+                <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight">
+                  Application Action Required
+                </h1>
+                <p className="text-sm text-gray-500 mt-1.5">
+                  Your restaurant submission needs a few corrections before
+                  approval.
+                </p>
+              </div>
+
+              <div className="bg-red-50/70 border border-red-200/70 p-4 rounded-xl text-left">
+                <h2 className="text-xs font-semibold text-red-800 flex items-center gap-1.5 mb-1">
+                  <AlertCircle size={14} />
+                  <span>Feedback from Reviewer</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-red-700">
+                  {rejectionReason ||
+                    "Please review your application details and documents."}
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  icon={LogOut}
+                  onClick={handleSignOut}
+                  className="sm:w-auto"
+                >
+                  Log Out
+                </Button>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={() => navigate("/restaurant/pre-approval")}
+                  className="flex-1"
+                >
+                  <span>Edit Application</span>
+                  <ArrowRight size={15} />
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              <div className="w-14 h-14 bg-orange-50 border border-orange-100 rounded-full flex items-center justify-center mx-auto text-[#ff5e00]">
+                <Clock size={26} />
+              </div>
+
+              <div>
+                <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight">
+                  Verification in Progress
+                </h1>
+                <p className="text-sm text-gray-500 mt-1.5">
+                  Your restaurant details are currently being reviewed by our
+                  team. We usually respond within 24 hours.
+                </p>
+              </div>
+
+              <Button
+                variant="secondary"
+                size="md"
+                icon={LogOut}
+                onClick={handleSignOut}
+              >
+                Log Out
+              </Button>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      <p className="text-xs text-gray-400 py-2">
+        © {new Date().getFullYear()} Restaurento Inc.
+      </p>
+    </div>
+  );
 };
 
 export default VerificationPending;

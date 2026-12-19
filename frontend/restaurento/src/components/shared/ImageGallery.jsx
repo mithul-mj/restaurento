@@ -108,13 +108,17 @@ const ImageGallery = ({ images = [] }) => {
       {count > 1 && (
         <>
           <button
-            className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white"
+            type="button"
+            aria-label="Previous image"
+            className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/30 backdrop-blur-md flex items-center justify-center text-white"
             onClick={() => paginate(-1)}
           >
             <ChevronLeft size={20} />
           </button>
           <button
-            className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white"
+            type="button"
+            aria-label="Next image"
+            className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/30 backdrop-blur-md flex items-center justify-center text-white"
             onClick={() => paginate(1)}
           >
             <ChevronRight size={20} />

@@ -40,42 +40,42 @@ const TimeSlotViewer = ({ days = [] }) => {
     }
 
     return (
-        <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm">
-            <div className="flex gap-3 mb-6 overflow-x-auto pb-2 scrollbar-thin">
+        <div>
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 mb-5">
                 {days.map((day, index) => (
                     <button
                         key={index}
                         type="button"
                         onClick={() => setSelectedDayIndex(index)}
-                        className={`flex-shrink-0 flex flex-col items-center justify-center p-3 min-w-[4rem] rounded-xl border transition-all ${selectedDayIndex === index
-                            ? "border-[#ff5e00] bg-orange-50 text-[#ff5e00] shadow-sm"
-                            : "border-transparent text-gray-400 hover:bg-gray-50"
+                        className={`flex flex-col items-center justify-center py-2 px-1 rounded-lg border transition-colors ${selectedDayIndex === index
+                            ? "border-[#ff5e00] bg-[#fff5eb] text-[#ff5e00]"
+                            : "border-gray-200/70 bg-white text-gray-500 hover:bg-gray-50"
                             }`}>
-                        <span className="text-xs uppercase font-bold tracking-wider">
+                        <span className="text-[11px] sm:text-xs font-semibold tracking-wide uppercase">
                             {DAY_NAMES[index].substring(0, 3)}
                         </span>
                         <div
-                            className={`w-1.5 h-1.5 rounded-full mt-1.5 ${day.isClosed ? "bg-gray-200" : "bg-green-400"}`}></div>
+                            className={`w-1.5 h-1.5 rounded-full mt-1 ${day.isClosed ? "bg-gray-300" : "bg-emerald-500"}`}></div>
                     </button>
                 ))}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
                 {safeSelectedDay?.isClosed ? (
-                    <div className="col-span-full text-center py-10 text-gray-400 text-sm bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                    <div className="col-span-full text-center py-10 text-gray-500 text-xs bg-gray-50/70 rounded-lg border border-dashed border-gray-200">
                         Closed on {DAY_NAMES[selectedDayIndex]}
                     </div>
                 ) : slots.length > 0 ? (
                     slots.map((slot, idx) => (
                         <div
                             key={idx}
-                            className="py-2.5 px-2 border border-gray-100 rounded-lg text-center text-sm font-medium text-gray-600 hover:border-orange-200 hover:bg-orange-50 hover:text-[#ff5e00] cursor-pointer transition-colors shadow-sm">
-                            {formatTime12Hour(slot.startTime)} -{" "}
+                            className="py-2 px-2.5 border border-gray-200/80 bg-gray-50/40 rounded-lg text-center text-xs font-medium text-gray-700 hover:border-orange-200 hover:bg-orange-50/50 hover:text-[#ff5e00] transition-colors whitespace-nowrap tabular-nums">
+                            {formatTime12Hour(slot.startTime)} –{" "}
                             {formatTime12Hour(slot.endTime)}
                         </div>
                     ))
                 ) : (
-                    <div className="col-span-full text-center py-10 text-gray-400 text-sm bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                    <div className="col-span-full text-center py-10 text-gray-500 text-xs bg-gray-50/70 rounded-lg border border-dashed border-gray-200">
                         No slots generated
                     </div>
                 )}

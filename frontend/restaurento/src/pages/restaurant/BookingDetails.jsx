@@ -1,22 +1,34 @@
 import React from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
-  ChevronLeft,
   ChevronRight,
   Phone,
   Mail,
-  Calendar,
-  Clock,
-  Users,
-  IndianRupee,
   AlertCircle,
-  XCircle
+  XCircle,
 } from "lucide-react";
-import { motion } from "framer-motion";
-import { useBookingDetails, useUpdateBookingStatus } from "../../hooks/useRestaurantBookings";
+import {
+  useBookingDetails,
+  useUpdateBookingStatus,
+} from "../../hooks/useRestaurantBookings";
 import Loader from "../../components/Loader";
-import { formatDate, formatTime12Hour } from "../../utils/timeUtils";
+import {
+  formatDate,
+  formatTime12Hour,
+  isPastBooking,
+} from "../../utils/timeUtils";
 import { showToast, showConfirm } from "../../utils/alert";
+import PageHeader from "../../components/ui/PageHeader";
+import Card from "../../components/ui/Card";
+import StatusBadge from "../../components/ui/StatusBadge";
+import Button from "../../components/ui/Button";
+import EmptyState from "../../components/ui/EmptyState";
+
+const formatAmount = (val) =>
+  `₹${Number(val || 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 
 const BookingDetails = () => {
   const { id } = useParams();
@@ -28,239 +40,316 @@ const BookingDetails = () => {
     const result = await showConfirm(
       "Cancel Booking?",
       "Are you sure you want to cancel this booking? This action cannot be undone.",
-      "Yes, Cancel it"
+      "Yes, Cancel Booking"
     );
 
     if (result.isConfirmed) {
       try {
-        await updateStatus.mutateAsync({ bookingId: id, status: "cancelled" });
-        showToast("Booking cancelled successfully", "success");
+        await updateStatus.mutateAsync({ bookingId: id, status: "canceled" });
+        showToast("Booking canceled successfully", "success");
       } catch (err) {
-        showToast(err.response?.data?.message || "Failed to cancel booking", "error");
+        showToast(
+          err.response?.data?.message || "Failed to cancel booking",
+          "error"
+        );
       }
     }
   };
 
-  if (isLoading) return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f8f8f8]">
-      <Loader size="large" />
-    </div>
-  );
-
-  if (isError || !response?.data) {
+  if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-[#f8f8f8]">
-        <div className="w-16 h-16 bg-red-100/50 rounded-full flex items-center justify-center text-red-500 mb-4">
-          <AlertCircle size={32} />
-        </div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-2 tracking-tight">Booking Not Found</h2>
-        <p className="text-gray-400 mb-6 text-center max-w-sm font-bold">
-          The booking you are looking for might have been deleted or moved.
-        </p>
-        <button
-          onClick={() => navigate("/restaurant/bookings")}
-          className="px-8 py-3 bg-gray-900 text-white rounded-2xl font-bold hover:bg-gray-800 transition-all active:scale-95"
-        >
-          Back to Bookings
-        </button>
+      <div className="flex justify-center items-center min-h-[55vh]">
+        <Loader size="medium" showText={true} />
       </div>
     );
   }
 
+  if (isError || !response?.data) {
+    return (
+      <EmptyState
+        icon={AlertCircle}
+        title="Booking Not Found"
+        description="The booking you are looking for might have been removed or is unavailable."
+        action={
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => navigate("/restaurant/bookings")}
+          >
+            Back to Bookings
+          </Button>
+        }
+      />
+    );
+  }
+
   const booking = response.data;
-  const subtotal = booking.preOrderItems?.reduce((acc, item) => acc + (item.priceAtBooking * item.qty), 0) || 0;
-  const seatTotal = booking.guests * (booking.slotPrice || 0);
+  const subtotal =
+    booking.preOrderItems?.reduce(
+      (acc, item) => acc + (item.priceAtBooking || 0) * (item.qty || 0),
+      0
+    ) || 0;
+  const seatTotal = (booking.guests || 0) * (booking.slotPrice || 0);
   const tax = booking.tax || 0;
   const platformFee = booking.platformFee || 0;
-  const total = booking.totalAmount || (subtotal + seatTotal + tax + platformFee);
+  const couponDiscount = booking.appliedCoupon?.discountAmountApplied || 0;
+  const offerDiscount = booking.appliedOffer?.discountValue || 0;
+  const total =
+    booking.totalAmount ??
+    subtotal + seatTotal + tax + platformFee - couponDiscount - offerDiscount;
+
+  const bookingRef = `#ORD-${booking._id?.slice(-6).toUpperCase() || "BOOKING"}`;
+  const pastBooking = isPastBooking(booking);
+
+  const renderStatusBadge = () => {
+    if (booking.status === "checked-in") {
+      return <StatusBadge status="checked-in" label="Checked In" />;
+    }
+    if (booking.status === "canceled") {
+      return (
+        <StatusBadge
+          status="canceled"
+          label={
+            booking.canceledBy === "RESTAURANT"
+              ? "Canceled by you"
+              : "Canceled by customer"
+          }
+        />
+      );
+    }
+    if (pastBooking) {
+      return <StatusBadge status="completed" label="Completed" />;
+    }
+    return <StatusBadge status="confirmed" label="Confirmed" />;
+  };
 
   return (
-    <div className="min-h-screen bg-[#f8f8f8] p-4 md:p-8 lg:p-16 font-sans">
-      <div className="max-w-7xl mx-auto space-y-8 md:space-y-12 animate-in fade-in duration-700">
-
-        <nav className="flex items-center gap-2 text-sm font-bold text-gray-400">
-          <button
-            onClick={() => navigate("/restaurant/bookings")}
-            className="hover:text-gray-900 transition-colors"
+    <>
+      <PageHeader
+        breadcrumb={
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-1.5 text-xs font-medium text-gray-500"
           >
-            All Bookings
-          </button>
-          <ChevronRight size={14} strokeWidth={3} />
-          <span className="text-gray-900">Booking Details</span>
-        </nav>
-
-
-        <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
-          <div className="space-y-1">
-            <h1 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">
-              {booking.userId?.fullName}
-            </h1>
-          </div>
-
-          <div className="flex flex-col items-end gap-1">
-            {booking.status === 'checked-in' && (
-              <span className="px-5 py-1.5 rounded-full bg-green-100 text-green-600 text-[10px] font-bold uppercase tracking-wider">
-                Completed
-              </span>
-            )}
-            {booking.status === 'canceled' && (
-              <span className={`px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider ${booking.canceledBy === 'RESTAURANT' ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-500'
-                }`}>
-                {booking.canceledBy === 'RESTAURANT' ? 'Cancelled by you' : 'Cancelled by customer'}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-10">
-
-          <div className="lg:col-span-4 space-y-6 md:space-y-10">
-            <div className="bg-white p-6 md:p-10 rounded-[32px] border border-gray-100 shadow-sm space-y-6 md:space-y-8">
-              <h3 className="text-xl font-bold text-gray-900">Customer Details</h3>
-              <div className="space-y-6">
-                {booking.userId?.phone ? (
-                  <div className="flex items-center gap-4 text-gray-500 font-medium text-sm md:text-base">
-                    <Phone size={22} className="text-gray-400" />
-                    {booking.userId.phone}
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-4 text-gray-500 font-medium text-sm md:text-base">
-                    <Mail size={22} className="text-gray-400" />
-                    <span className="truncate">{booking.userId?.email}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-
-            <div className="bg-white p-6 md:p-10 rounded-[32px] border border-gray-100 shadow-sm space-y-6 md:space-y-8">
-              <h3 className="text-xl font-bold text-gray-900">Booking Details</h3>
-              <div className="space-y-5">
-                <div className="flex items-center justify-between font-medium text-sm md:text-base">
-                  <span className="text-gray-400">Date</span>
-                  <span className="text-gray-500 text-right">{formatDate(booking.bookingDate, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
-                </div>
-                <div className="flex items-center justify-between font-medium text-sm md:text-base">
-                  <span className="text-gray-400">Time</span>
-                  <span className="text-gray-500">{formatTime12Hour(booking.slotTime)}</span>
-                </div>
-                <div className="flex items-center justify-between font-medium text-sm md:text-base">
-                  <span className="text-gray-400">Guests</span>
-                  <span className="text-gray-500">{booking.guests} People</span>
-                </div>
-                <div className="flex items-center justify-between font-medium text-sm md:text-base">
-                  <span className="text-gray-400">Rate per seat</span>
-                  <span className="text-gray-500">₹{booking.slotPrice?.toFixed(2) || "0.00"}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-
-          <div className="lg:col-span-8">
-            <div className="bg-white rounded-[32px] border border-gray-100 shadow-sm overflow-hidden min-h-full flex flex-col">
-              <div className="p-6 md:p-10 pb-4 md:pb-6">
-                <h3 className="text-xl font-bold text-gray-900">Pre-ordered Items</h3>
-              </div>
-
-              <div className="flex-1 overflow-x-auto">
-                <div className="min-w-[500px] md:min-w-0">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="text-left text-[11px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-50">
-                        <th className="px-6 md:px-10 py-5">Item</th>
-                        <th className="px-6 md:px-10 py-5 text-center">Qty</th>
-                        <th className="px-6 md:px-10 py-5 text-right">Price</th>
-                        <th className="px-6 md:px-10 py-5 text-right">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-50">
-                      {booking.preOrderItems?.length > 0 ? (
-                        booking.preOrderItems.map((item, idx) => (
-                          <tr key={idx}>
-                            <td className="px-6 md:px-10 py-4 md:py-6">
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold text-gray-900">{item.name}</span>
-                                {item.dietaryPreference === 'non-veg' ? (
-                                  <span className="text-red-600 text-[9px] font-bold border border-red-600 px-1 rounded flex items-center justify-center h-fit">NON-VEG</span>
-                                ) : (
-                                  <span className="text-green-600 text-[9px] font-bold border border-green-600 px-1 rounded flex items-center justify-center h-fit">VEG</span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="px-6 md:px-10 py-4 md:py-6 text-center font-medium text-gray-400">{item.qty}</td>
-                            <td className="px-6 md:px-10 py-4 md:py-6 text-right font-medium text-gray-400">₹{item.priceAtBooking?.toFixed(2)}</td>
-                            <td className="px-6 md:px-10 py-4 md:py-6 text-right font-bold text-gray-900">₹{(item.priceAtBooking * item.qty).toFixed(2)}</td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td colSpan="4" className="px-10 py-16 text-center text-gray-300 font-bold tracking-tight">No items pre-ordered</td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div className="p-6 md:p-10 pt-8 space-y-3 border-t border-gray-50 bg-gray-50/50 text-sm font-medium">
-                <div className="flex justify-between items-center text-gray-500">
-                  <span className="text-xs md:text-sm">Booking Fee ({booking.guests} x ₹{booking.slotPrice || 0})</span>
-                  <span className="text-xs md:text-sm">₹{seatTotal.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between items-center text-gray-500">
-                  <span className="text-xs md:text-sm">Food Total</span>
-                  <span className="text-xs md:text-sm">₹{subtotal.toFixed(2)}</span>
-                </div>
-                {tax > 0 && (
-                  <div className="flex justify-between items-center text-gray-500">
-                    <span className="text-xs md:text-sm">Taxes</span>
-                    <span className="text-xs md:text-sm">₹{tax.toFixed(2)}</span>
-                  </div>
-                )}
-                {platformFee > 0 && (
-                  <div className="flex justify-between items-center text-gray-500">
-                    <span className="text-xs md:text-sm">Platform Fee</span>
-                    <span className="text-xs md:text-sm">₹{platformFee.toFixed(2)}</span>
-                  </div>
-                )}
-                <div className="pt-6 mt-4 border-t border-dashed border-gray-100 flex justify-between items-center">
-                  <p className="font-bold text-gray-900">Total Payable</p>
-                  <p className="text-2xl md:text-3xl font-bold text-gray-900 tracking-tighter">₹{total.toFixed(2)}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-
-        <div className="bg-white p-6 md:p-10 rounded-[32px] border border-gray-100 shadow-sm flex flex-col md:flex-row gap-6 justify-between items-center">
-          <div>
-            <h3 className="text-xl font-bold text-gray-900">Actions</h3>
-          </div>
-          <div className="flex items-center w-full md:w-auto">
-            {booking.status === 'approved' ? (
-              <button
-                className="w-full md:w-auto flex items-center justify-center gap-3 px-8 py-4 bg-red-500 text-white rounded-2xl font-bold hover:bg-red-600 transition-all shadow-lg shadow-red-200 active:scale-95 disabled:opacity-50"
+            <button
+              type="button"
+              onClick={() => navigate("/restaurant/bookings")}
+              className="hover:text-gray-900 transition-colors"
+            >
+              Bookings
+            </button>
+            <ChevronRight size={13} className="text-gray-400" />
+            <span className="text-gray-900 truncate">{bookingRef}</span>
+          </nav>
+        }
+        title={booking.userId?.fullName || "Guest Reservation"}
+        subtitle={`Reservation ${bookingRef}`}
+        actions={
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {renderStatusBadge()}
+            {booking.status === "approved" && !pastBooking && (
+              <Button
+                variant="danger-soft"
+                size="md"
+                icon={XCircle}
+                loading={updateStatus.isPending}
                 onClick={handleCancel}
-                disabled={updateStatus.isPending}
               >
-                {updateStatus.isPending ? "Cancelling..." : (
-                  <>
-                    <XCircle size={20} />
-                    Cancel Booking
-                  </>
-                )}
-              </button>
-            ) : (
-              <div className="w-full text-center text-gray-400 font-bold text-sm italic">
-                No active actions available for this booking status.
-              </div>
+                {updateStatus.isPending ? "Canceling..." : "Cancel Booking"}
+              </Button>
             )}
           </div>
+        }
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column */}
+        <div className="lg:col-span-4 space-y-6 min-w-0">
+          <Card title="Customer Details">
+            <div className="space-y-3 text-sm">
+              {booking.userId?.phone && (
+                <div className="flex items-center gap-3 text-gray-700 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-400 shrink-0">
+                    <Phone size={15} />
+                  </div>
+                  <span className="font-medium break-all">
+                    {booking.userId.phone}
+                  </span>
+                </div>
+              )}
+              {booking.userId?.email && (
+                <div className="flex items-center gap-3 text-gray-700 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-400 shrink-0">
+                    <Mail size={15} />
+                  </div>
+                  <span className="font-medium break-all">
+                    {booking.userId.email}
+                  </span>
+                </div>
+              )}
+              {!booking.userId?.phone && !booking.userId?.email && (
+                <p className="text-xs text-gray-500">
+                  No contact details available.
+                </p>
+              )}
+            </div>
+          </Card>
+
+          <Card title="Booking Summary">
+            <div className="space-y-3 text-sm">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-gray-500">Date</span>
+                <span className="font-medium text-gray-900 text-right tabular-nums">
+                  {formatDate(booking.bookingDate, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-gray-500">Time Slot</span>
+                <span className="font-medium text-gray-900 tabular-nums">
+                  {formatTime12Hour(booking.slotTime)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-gray-500">Party Size</span>
+                <span className="font-medium text-gray-900 tabular-nums">
+                  {booking.guests}{" "}
+                  {booking.guests === 1 ? "Person" : "People"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-gray-500">Seat Rate</span>
+                <span className="font-medium text-gray-900 tabular-nums">
+                  {formatAmount(booking.slotPrice)}
+                </span>
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        {/* Right Column */}
+        <div className="lg:col-span-8 min-w-0">
+          <Card title="Pre-ordered Items & Payment" noPadding>
+            {booking.preOrderItems?.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-gray-50/70 border-b border-gray-100 text-xs font-medium text-gray-500">
+                      <th className="px-5 py-3">Item</th>
+                      <th className="px-4 py-3 text-center">Qty</th>
+                      <th className="px-4 py-3 text-right">Price</th>
+                      <th className="px-5 py-3 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 text-sm">
+                    {booking.preOrderItems.map((item, idx) => (
+                      <tr key={idx}>
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-medium text-gray-900">
+                              {item.name}
+                            </span>
+                            {item.dietaryPreference === "non-veg" ? (
+                              <span className="text-red-600 text-[10px] font-semibold border border-red-200 bg-red-50 px-1.5 py-0.5 rounded">
+                                NON-VEG
+                              </span>
+                            ) : (
+                              <span className="text-emerald-700 text-[10px] font-semibold border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 rounded">
+                                VEG
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-center text-gray-600 tabular-nums">
+                          {item.qty}
+                        </td>
+                        <td className="px-4 py-3.5 text-right text-gray-600 tabular-nums whitespace-nowrap">
+                          {formatAmount(item.priceAtBooking)}
+                        </td>
+                        <td className="px-5 py-3.5 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">
+                          {formatAmount(
+                            (item.priceAtBooking || 0) * (item.qty || 0)
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="px-5 py-10 text-center text-xs text-gray-500">
+                No food items pre-ordered with this reservation.
+              </div>
+            )}
+
+            <div className="p-5 space-y-2.5 border-t border-gray-100 bg-gray-50/50 text-xs sm:text-sm">
+              <div className="flex justify-between items-center text-gray-600">
+                <span>
+                  Booking Fee ({booking.guests} × ₹{booking.slotPrice || 0})
+                </span>
+                <span className="tabular-nums font-medium text-gray-900">
+                  {formatAmount(seatTotal)}
+                </span>
+              </div>
+              <div className="flex justify-between items-center text-gray-600">
+                <span>Food Subtotal</span>
+                <span className="tabular-nums font-medium text-gray-900">
+                  {formatAmount(subtotal)}
+                </span>
+              </div>
+              {tax > 0 && (
+                <div className="flex justify-between items-center text-gray-600">
+                  <span>Taxes</span>
+                  <span className="tabular-nums font-medium text-gray-900">
+                    {formatAmount(tax)}
+                  </span>
+                </div>
+              )}
+              {platformFee > 0 && (
+                <div className="flex justify-between items-center text-gray-600">
+                  <span>Platform Fee</span>
+                  <span className="tabular-nums font-medium text-gray-900">
+                    {formatAmount(platformFee)}
+                  </span>
+                </div>
+              )}
+              {couponDiscount > 0 && (
+                <div className="flex justify-between items-center text-emerald-600">
+                  <span>
+                    Coupon Discount
+                    {booking.appliedCoupon?.code
+                      ? ` (${booking.appliedCoupon.code})`
+                      : ""}
+                  </span>
+                  <span className="tabular-nums font-medium">
+                    -{formatAmount(couponDiscount)}
+                  </span>
+                </div>
+              )}
+              {offerDiscount > 0 && (
+                <div className="flex justify-between items-center text-emerald-600">
+                  <span>Restaurant Offer Discount</span>
+                  <span className="tabular-nums font-medium">
+                    -{formatAmount(offerDiscount)}
+                  </span>
+                </div>
+              )}
+              <div className="pt-3 mt-1 border-t border-dashed border-gray-200 flex justify-between items-center">
+                <span className="font-semibold text-gray-900">
+                  Total Payable
+                </span>
+                <span className="text-lg sm:text-xl font-semibold text-gray-900 tabular-nums">
+                  {formatAmount(total)}
+                </span>
+              </div>
+            </div>
+          </Card>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 
