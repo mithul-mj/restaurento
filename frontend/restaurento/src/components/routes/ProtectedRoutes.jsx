@@ -1,10 +1,15 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import PageLoader from '../PageLoader';
 
 const ProtectedRoutes = ({ allowedRoles }) => {
-    const { user, isAuthenticated } = useSelector((state) => state.auth);
+    const { user, isAuthenticated, isInitializing } = useSelector((state) => state.auth);
     const role = user?.role;
     const location = useLocation();
+
+    if (isInitializing) {
+        return <PageLoader />;
+    }
 
     if (!isAuthenticated) {
         if (location.pathname.startsWith('/restaurant')) {

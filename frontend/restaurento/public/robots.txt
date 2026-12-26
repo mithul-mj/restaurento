@@ -1,5 +1,16 @@
 User-agent: *
 Allow: /
+Allow: /restaurants/
+Disallow: /admin/
+Disallow: /restaurant/
+Disallow: /profile
+Disallow: /edit-profile
+Disallow: /wishlist
+Disallow: /my-bookings
+Disallow: /booking-summary
+Disallow: /payment-failed
+Disallow: /my-wallet
+Disallow: /reset-password
 
 # Sitemap
 Sitemap: https://restaurento.mithulmj.online/sitemap.xml

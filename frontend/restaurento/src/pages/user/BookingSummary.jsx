@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { formatDate } from '../../utils/timeUtils';
 import { showToast, showConfirm, showAlert } from '../../utils/alert';
 import userService from '../../services/user.service';
+import { loadRazorpayScript } from '../../utils/razorpay';
 import { TAX_RATE, PLATFORM_FEE_RATE, BOOKING_HOLD_TIME_SECONDS } from '../../constants/constants';
 
 const BookingSummary = () => {
@@ -44,6 +45,10 @@ const BookingSummary = () => {
 
     const socket = useSocket();
     const user = useSelector((state) => state.auth.user);
+
+    useEffect(() => {
+        loadRazorpayScript();
+    }, []);
 
     const cartItems = Object.entries(cart).map(([id, item]) => {
         const dbDish = initialData.restaurant?.menuItems?.find(m => m._id?.toString() === id?.toString());
@@ -170,6 +175,16 @@ const BookingSummary = () => {
                         navigate(`/payment-failed/${bookingId}`, { replace: true });
                     }
                 };
+
+                const scriptReady = await loadRazorpayScript();
+                if (!scriptReady) {
+                    setIsSubmitting(false);
+                    skipHoldRelease.current = true;
+                    setIsBookingConfirmed(true);
+                    showToast("Payment gateway could not be loaded. Retrying from payment page.", "error");
+                    navigate(`/payment-failed/${bookingId}`, { replace: true });
+                    return;
+                }
 
                 const rzp = new window.Razorpay(options);
                 rzp.on('payment.failed', function (response) {

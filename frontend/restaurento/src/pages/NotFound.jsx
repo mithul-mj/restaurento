@@ -1,12 +1,19 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Home, ArrowLeft } from "lucide-react";
+import Seo from "../components/common/Seo";
 
 const NotFound = () => {
     const navigate = useNavigate();
 
     return (
         <div className="min-h-screen bg-[#fcfcfc] flex flex-col items-center justify-center p-4 text-center">
+            <Seo
+                title="Page Not Found | Restaurento"
+                description="The requested page could not be found on Restaurento."
+                canonical={null}
+                robots="noindex, nofollow"
+            />
             <div className="max-w-md w-full">
 
                 <div className="flex justify-center mb-6">

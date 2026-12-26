@@ -8,6 +8,7 @@
   <meta name="keywords"
     content="restaurant booking, table reservation, pre-order food, fine dining, Restaurento, dinner booking" />
   <meta name="author" content="Restaurento Team" />
+  <meta name="robots" content="index, follow" />
   <meta name="google-site-verification" content="x9zMtXOStSy0BfUti4XckEx7vJMTqfVjLbgPLfqQdCA" />
 
   <!-- Open Graph / Facebook -->
@@ -16,13 +17,14 @@
   <meta property="og:title" content="Restaurento | Modern Dining Reservations" />
   <meta property="og:description"
     content="Reserve your table and pre-order your favorite dishes at the city's finest restaurants with Restaurento." />
-  <meta property="og:image" content="/log.png" />
+  <meta property="og:image" content="https://restaurento.mithulmj.online/log.png" />
 
   <!-- Twitter -->
-  <meta property="twitter:card" content="summary_large_image" />
-  <meta property="twitter:title" content="Restaurento | Modern Dining Reservations" />
-  <meta property="twitter:description"
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Restaurento | Modern Dining Reservations" />
+  <meta name="twitter:description"
     content="Reserve your table and pre-order your favorite dishes at the city's finest restaurants with Restaurento." />
+  <meta name="twitter:image" content="https://restaurento.mithulmj.online/log.png" />
 
   <link rel="canonical" href="https://restaurento.mithulmj.online/" />
 
@@ -55,7 +57,6 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/log.png" />
   <link rel="icon" type="image/png" href="/log.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/appIcon.png" />
-  <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#ff5e00" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -66,12 +67,18 @@
     href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Inter:wght@100..900&family=Outfit:wght@100..900&display=swap"
     rel="stylesheet" />
   <title>Restaurento | Reserve & Pre-order Fine Dining</title>
-  <script async src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
 
 <body>
   <div id="root"></div>
   <div id="modal-root"></div>
+  <noscript>
+    <main style="font-family: system-ui, sans-serif; max-width: 720px; margin: 48px auto; padding: 0 20px;">
+      <h1>Restaurento &mdash; Reserve Tables &amp; Pre-order Fine Dining</h1>
+      <p>Discover top restaurants near you, check real-time table availability, pre-order your favorite dishes, and enjoy seamless dining experiences.</p>
+      <p><a href="/">Explore Restaurants</a> | <a href="/landing">About Restaurento</a></p>
+    </main>
+  </noscript>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 

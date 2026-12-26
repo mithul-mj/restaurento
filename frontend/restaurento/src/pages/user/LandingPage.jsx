@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
 import { useSelector } from 'react-redux';
+import Seo from '../../components/common/Seo';
 import userService from '../../services/user.service';
 
 const LandingPage = () => {
@@ -25,7 +26,6 @@ const LandingPage = () => {
     const heroTranslateY = useTransform(scrollYProgress, [0, 0.3], [0, 100]);
 
     useEffect(() => {
-        document.title = "Restaurento | Reserve & Pre-order Fine Dining";
         const handleScroll = () => setIsScrolled(window.scrollY > 50);
         window.addEventListener('scroll', handleScroll);
 
@@ -62,7 +62,13 @@ const LandingPage = () => {
     };
 
     return (
-        <div className="bg-[#f8f9fa] min-h-screen font-inter text-gray-900 overflow-x-hidden selection:bg-[#ff5e00] selection:text-white" ref={containerRef}>
+        <div className="relative bg-[#f8f9fa] min-h-screen font-inter text-gray-900 overflow-x-hidden selection:bg-[#ff5e00] selection:text-white" ref={containerRef}>
+            <Seo
+                title="Restaurento | Reserve & Pre-order Fine Dining"
+                description="Skip the wait with Restaurento. Reserve guaranteed tables, pre-order your favorite meals ahead of arrival, and enjoy seamless dining."
+                canonical="https://restaurento.mithulmj.online/landing"
+                robots="index, follow"
+            />
             {/* Navbar */}
             <nav className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 px-6 py-4 ${isScrolled ? 'bg-white/80 backdrop-blur-lg shadow-sm' : 'bg-transparent'}`}>
                 <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -289,24 +295,27 @@ const LandingPage = () => {
                                     whileInView={{ opacity: 1, y: 0 }}
                                     viewport={{ once: true }}
                                     transition={{ delay: idx * 0.1 }}
-                                    onClick={() => navigate(`/restaurants/${res._id}`)}
-                                    className="bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer group border border-gray-100"
                                 >
-                                    <div className="relative h-64 overflow-hidden">
-                                        <img src={res.images?.[0] || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4'} alt={res.restaurantName} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-                                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                                    <Link
+                                        to={`/restaurants/${res._id}`}
+                                        className="block bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer group border border-gray-100"
+                                    >
+                                        <div className="relative h-64 overflow-hidden">
+                                            <img src={res.images?.[0] || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4'} alt={res.restaurantName} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
 
-                                        {res.bestOffer && (
-                                            <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm text-[#ff5e00] px-3 py-1.5 rounded-full text-xs font-bold shadow-sm">
-                                                -{res.bestOffer.discountValue}% OFF
+                                            {res.bestOffer && (
+                                                <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm text-[#ff5e00] px-3 py-1.5 rounded-full text-xs font-bold shadow-sm">
+                                                    -{res.bestOffer.discountValue}% OFF
+                                                </div>
+                                            )}
+
+                                            <div className="absolute bottom-4 left-4 right-4 text-white">
+                                                <h3 className="text-xl font-bold mb-1 truncate">{res.restaurantName}</h3>
+
                                             </div>
-                                        )}
-
-                                        <div className="absolute bottom-4 left-4 right-4 text-white">
-                                            <h3 className="text-xl font-bold mb-1 truncate">{res.restaurantName}</h3>
-
                                         </div>
-                                    </div>
+                                    </Link>
                                 </motion.div>
                             ))}
                         </div>
@@ -376,8 +385,8 @@ const LandingPage = () => {
                                 Restaurento is the premier ecosystem for booking tables and pre-ordering meals at the world's finest restaurants.
                             </p>
                             <div className="flex gap-4">
-                                <a href="#" className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 hover:bg-[#ff5e00] hover:text-white transition-colors"><Instagram size={18} /></a>
-                                <a href="#" className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 hover:bg-[#ff5e00] hover:text-white transition-colors"><Twitter size={18} /></a>
+                                <a href="https://instagram.com/restaurento" target="_blank" rel="noopener noreferrer" aria-label="Restaurento on Instagram" className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 hover:bg-[#ff5e00] hover:text-white transition-colors"><Instagram size={18} /></a>
+                                <a href="https://twitter.com/restaurento" target="_blank" rel="noopener noreferrer" aria-label="Restaurento on X" className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 hover:bg-[#ff5e00] hover:text-white transition-colors"><Twitter size={18} /></a>
                             </div>
                         </div>
 
@@ -385,9 +394,8 @@ const LandingPage = () => {
                             <h4 className="font-bold text-gray-900 mb-6">Discover</h4>
                             <ul className="space-y-4 text-sm text-gray-600">
                                 <li><Link to="/" className="hover:text-[#ff5e00] transition-colors">Top Restaurants</Link></li>
-                                <li><Link to="/" className="hover:text-[#ff5e00] transition-colors">New Arrivals</Link></li>
-                                <li><Link to="/" className="hover:text-[#ff5e00] transition-colors">Special Offers</Link></li>
-                                <li><Link to="/" className="hover:text-[#ff5e00] transition-colors">Cities</Link></li>
+                                <li><a href="#features" className="hover:text-[#ff5e00] transition-colors">Platform Features</a></li>
+                                <li><a href="#trending" className="hover:text-[#ff5e00] transition-colors">Trending Tables</a></li>
                             </ul>
                         </div>
 
@@ -396,7 +404,6 @@ const LandingPage = () => {
                             <ul className="space-y-4 text-sm text-gray-600">
                                 <li><Link to="/restaurant/signup" className="hover:text-[#ff5e00] transition-colors">Add your restaurant</Link></li>
                                 <li><Link to="/restaurant/login" className="hover:text-[#ff5e00] transition-colors">Business Login</Link></li>
-                                <li><Link to="#" className="hover:text-[#ff5e00] transition-colors">Partner Guidelines</Link></li>
                             </ul>
                         </div>
 
@@ -415,8 +422,8 @@ const LandingPage = () => {
                             &copy; {new Date().getFullYear()} Restaurento. All rights reserved.
                         </p>
                         <div className="flex gap-6 text-sm text-gray-500">
-                            <a href="#" className="hover:text-gray-900 transition-colors">Privacy Policy</a>
-                            <a href="#" className="hover:text-gray-900 transition-colors">Terms of Service</a>
+                            <Link to="/" className="hover:text-gray-900 transition-colors">Explore Restaurants</Link>
+                            <a href="mailto:support@restaurento.com" className="hover:text-gray-900 transition-colors">Contact Support</a>
                         </div>
                     </div>
                 </div>

@@ -19,6 +19,7 @@ import useHome from "./useHome";
 import { useLocation } from "../../context/LocationContext";
 import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import { Link } from "react-router-dom";
+import Seo from "../../components/common/Seo";
 import { useSelector } from "react-redux";
 import { useSocket } from "../../context/SocketContext";
 import notificationService from "../../services/notification.service";
@@ -68,10 +69,6 @@ const Home = () => {
   } = useLocation();
 
   const dragControls = useDragControls();
-
-  React.useEffect(() => {
-    document.title = "Discover Top Restaurants | Restaurento";
-  }, []);
 
   const { user } = useSelector((state) => state.auth);
   const avatar = user?.avatar;
@@ -143,6 +140,12 @@ const Home = () => {
 
   return (
     <div className="h-full flex flex-col bg-[#fcfcfc] overflow-hidden">
+      <Seo
+        title="Discover Top Restaurants & Pre-Order Dining | Restaurento"
+        description="Explore top-rated restaurants near you, check real-time table availability, pre-order signature dishes, and reserve instantly on Restaurento."
+        canonical="https://restaurento.mithulmj.online/"
+        robots="index, follow"
+      />
       {/* Mobile Location Header moved to UserNavbar */}
 
       <div ref={parentRef} className="flex-1 overflow-y-auto">
@@ -173,7 +176,7 @@ const Home = () => {
                     transform: `translateY(${virtualRow.start}px)`,
                     zIndex: 50,
                   }}>
-                  <main className="max-w-7xl mx-auto px-4 md:px-8 pt-1 pb-1">
+                  <div className="max-w-7xl mx-auto px-4 md:px-8 pt-1 pb-1">
                     {/* Mobile Header (Location & Notifications) */}
                     <div className="md:hidden flex items-center justify-between mb-8 mt-4">
                       <div className="flex items-center gap-1">
@@ -242,9 +245,9 @@ const Home = () => {
 
                     {/* Mobile Discover Text */}
                     <div className="md:hidden mb-8">
-                      <h1 className="text-[34px] leading-[1.1] font-bold text-[#111111] tracking-tight">
+                      <p className="text-[34px] leading-[1.1] font-bold text-[#111111] tracking-tight">
                         Discover<br />Top Restaurants
-                      </h1>
+                      </p>
                     </div>
 
                     {/* Desktop Banner Carousel */}
@@ -266,7 +269,10 @@ const Home = () => {
                             className="hidden md:flex relative items-center md:w-1/3 border-r border-gray-100 px-4 py-4 transition-colors rounded-l-xl z-20">
                             <MapPin className="text-[#ff9500] mr-3 shrink-0" size={22} />
                             <input
+                              id="home-location-search"
+                              name="location"
                               type="text"
+                              aria-label="Select location"
                               placeholder={placeholderText}
                               value={locationQuery}
                               onFocus={() => setShowLocationDropdown(true)}
@@ -372,7 +378,9 @@ const Home = () => {
 
                             <div className="w-full relative flex items-center">
                               <input
+                                id="home-restaurant-search"
                                 type="text"
+                                aria-label="Search for restaurant or cuisine"
                                 placeholder="Search for restaurant, cuisine.."
                                 className="w-full bg-transparent focus:outline-none text-[#111] placeholder-gray-400 text-[16px] md:text-base py-1 relative z-10"
                                 {...register("query")}
@@ -445,10 +453,10 @@ const Home = () => {
                       />
                     </div>
 
-                    <h3 className="text-xl md:text-2xl font-bold text-gray-800 mb-1 flex items-center gap-2">
+                    <h1 className="text-xl md:text-2xl font-bold text-gray-800 mb-1 flex items-center gap-2">
                       {selectedCoordinates ? "Restaurants Near You" : "All Restaurants"}
-                    </h3>
-                  </main>
+                    </h1>
+                  </div>
                 </div>
               );
             }
@@ -487,18 +495,18 @@ const Home = () => {
                   transform: `translateY(${virtualRow.start}px)`,
                 }}
                 className="py-1 md:py-2">
-                <main className="max-w-7xl mx-auto px-4 md:px-8">
+                <div className="max-w-7xl mx-auto px-4 md:px-8">
                   <div className={`grid gap-6`} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
                     {rowItems === "SKELETON"
                       ? Array.from({ length: columns }).map((_, i) => <SkeletonCard key={i} />)
                       : rowItems.map((restaurant) => restaurant && <RestaurantCard key={restaurant._id} item={restaurant} />)}
                   </div>
-                </main>
+                </div>
               </div>
             );
           })}
         </div>
-        {!hasMoreRestaurants && !isLoadingInitial && (
+        {!isLoadingInitial && (
           <Footer />
         )}
       </div>
@@ -543,7 +551,10 @@ const Home = () => {
                   <Search size={22} />
                 </div>
                 <input
+                  id="mobile-location-search"
+                  name="mobileLocation"
                   type="text"
+                  aria-label="Search area or street name"
                   autoFocus
                   placeholder="Search for area, street name.."
                   value={locationQuery}

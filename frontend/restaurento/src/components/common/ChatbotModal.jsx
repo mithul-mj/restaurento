@@ -199,8 +199,11 @@ const ChatbotModal = ({ isOpenProp, onCloseProp }) => {
             <form onSubmit={handleSubmit} className="p-3 bg-white border-t border-gray-100 shrink-0 mb-safe">
                 <div className="flex items-center gap-2 bg-gray-50 rounded-full border border-gray-200 focus-within:border-orange-300 focus-within:ring-2 focus-within:ring-orange-100 transition-all px-4 py-2">
                     <input
+                        id="chatbot-message-input"
+                        name="chatMessage"
                         ref={inputRef}
                         type="text"
+                        aria-label="Ask Resto AI a question"
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         placeholder="Ask a question..."

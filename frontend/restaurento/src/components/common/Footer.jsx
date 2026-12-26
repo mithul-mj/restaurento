@@ -13,8 +13,8 @@ const Footer = () => {
                             Restaurento is the premier ecosystem for booking tables and pre-ordering meals at the world's finest restaurants.
                         </p>
                         <div className="flex gap-4">
-                            <a href="#" className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 hover:bg-[#ff5e00] hover:text-white transition-colors"><Instagram size={18} /></a>
-                            <a href="#" className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 hover:bg-[#ff5e00] hover:text-white transition-colors"><Twitter size={18} /></a>
+                            <a href="https://instagram.com/restaurento" target="_blank" rel="noopener noreferrer" aria-label="Restaurento on Instagram" className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 hover:bg-[#ff5e00] hover:text-white transition-colors"><Instagram size={18} /></a>
+                            <a href="https://twitter.com/restaurento" target="_blank" rel="noopener noreferrer" aria-label="Restaurento on X" className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 hover:bg-[#ff5e00] hover:text-white transition-colors"><Twitter size={18} /></a>
                         </div>
                     </div>
 
@@ -22,8 +22,8 @@ const Footer = () => {
                         <h4 className="font-bold text-gray-900 mb-6">Discover</h4>
                         <ul className="space-y-4 text-sm text-gray-600">
                             <li><Link to="/" className="hover:text-[#ff5e00] transition-colors">Top Restaurants</Link></li>
-                            <li><Link to="/" className="hover:text-[#ff5e00] transition-colors">New Arrivals</Link></li>
-                            <li><Link to="/" className="hover:text-[#ff5e00] transition-colors">Special Offers</Link></li>
+                            <li><Link to="/landing" className="hover:text-[#ff5e00] transition-colors">About Restaurento</Link></li>
+                            <li><Link to="/restaurant/signup" className="hover:text-[#ff5e00] transition-colors">Partner With Us</Link></li>
                         </ul>
                     </div>
 
@@ -51,8 +51,8 @@ const Footer = () => {
                         &copy; {new Date().getFullYear()} Restaurento. All rights reserved.
                     </p>
                     <div className="flex gap-6 text-sm text-gray-500">
-                        <a href="#" className="hover:text-gray-900 transition-colors">Privacy Policy</a>
-                        <a href="#" className="hover:text-gray-900 transition-colors">Terms of Service</a>
+                        <Link to="/landing" className="hover:text-gray-900 transition-colors">About</Link>
+                        <a href="mailto:support@restaurento.com" className="hover:text-gray-900 transition-colors">Contact Support</a>
                     </div>
                 </div>
             </div>

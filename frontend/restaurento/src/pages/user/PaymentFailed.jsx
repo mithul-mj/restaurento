@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { RefreshCw, Timer, ArrowLeft, AlertTriangle, ChevronRight, ShieldAlert } from 'lucide-react';
 import { showAlert, showToast } from '../../utils/alert';
 import userService from '../../services/user.service';
+import { loadRazorpayScript } from '../../utils/razorpay';
 
 const RETRY_WINDOW_SECONDS = 120;
 
@@ -107,6 +108,11 @@ const PaymentFailed = () => {
                 theme: { color: "#ff5e00" },
                 retry: { enabled: false }
             };
+
+            const scriptReady = await loadRazorpayScript();
+            if (!scriptReady) {
+                throw new Error("Payment gateway failed to load. Please check your connection and try again.");
+            }
 
             const rzp = new window.Razorpay(options);
             rzp.on('payment.failed', function () {

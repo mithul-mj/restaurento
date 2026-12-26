@@ -16,6 +16,7 @@ import { formatDate, formatTime12Hour } from "../../utils/timeUtils";
 import Loader from "../../components/Loader";
 import { motion, AnimatePresence } from "framer-motion";
 import RatingModal from "../../components/user/RatingModal";
+import { loadRazorpayScript } from "../../utils/razorpay";
 
 const MyBookings = () => {
     const navigate = useNavigate();
@@ -91,6 +92,11 @@ const MyBookings = () => {
                 theme: { color: "#ff5e00" },
                 retry: { enabled: false }
             };
+
+            const scriptReady = await loadRazorpayScript();
+            if (!scriptReady) {
+                throw new Error("Payment gateway failed to load. Please refresh and try again.");
+            }
 
             const rzp = new window.Razorpay(options);
             rzp.on('payment.failed', function () {

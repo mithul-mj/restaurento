@@ -17,7 +17,7 @@ import { getCategoryFromTimeSlot } from "../../utils/timeCategoryUtils";
 import { showConfirm, showToast } from "../../utils/alert";
 import { useSocket } from "../../context/SocketContext";
 import { useSelector } from "react-redux";
-import { Helmet } from "react-helmet-async";
+import Seo from "../../components/common/Seo";
 
 const RestaurantDetails = () => {
     const { id } = useParams();
@@ -414,41 +414,41 @@ const RestaurantDetails = () => {
         }
     };
 
+    const canonicalUrl = `https://restaurento.mithulmj.online/restaurants/${restaurant._id || id}`;
+    const seoDescription =
+        restaurant.description ||
+        `Experience the best dining at ${restaurant.restaurantName}. Book your table now on Restaurento!`;
+    const primaryImage = restaurant.images?.[0]?.url || restaurant.images?.[0];
+
     return (
         <div className="min-h-screen bg-[#fcfcfc] pb-32">
-            <Helmet>
-                <title>{restaurant.restaurantName || "Restaurant"} - Restaurento</title>
-                <meta name="description" content={restaurant.description || `Experience the best dining at ${restaurant.restaurantName}. Book your table now on Restaurento!`} />
-
-                {/* Open Graph (Facebook, WhatsApp, LinkedIn) */}
-                <meta property="og:site_name" content="Restaurento" />
-                <meta property="og:title" content={`${restaurant.restaurantName} - Restaurento`} />
-                <meta property="og:description" content={restaurant.description || `Experience the best dining at ${restaurant.restaurantName}. Book your table now on Restaurento!`} />
-                <meta property="og:url" content={window.location.href} />
-                <meta property="og:type" content="website" />
-                {restaurant.images?.[0] && (
-                    <>
-                        <meta property="og:image" content={restaurant.images[0].url || restaurant.images[0]} />
-                        <meta property="og:image:secure_url" content={restaurant.images[0].url || restaurant.images[0]} />
-                        <meta property="og:image:alt" content={`${restaurant.restaurantName} - Restaurento`} />
-                        <meta property="og:image:width" content="1200" />
-                        <meta property="og:image:height" content="630" />
-                    </>
-                )}
-
-                {/* X (formerly Twitter) */}
-                <meta name="twitter:card" content="summary_large_image" />
-                <meta name="twitter:domain" content={window.location.hostname} />
-                <meta name="twitter:url" content={window.location.href} />
-                <meta name="twitter:title" content={`${restaurant.restaurantName} - Restaurento`} />
-                <meta name="twitter:description" content={restaurant.description || `Experience the best dining at ${restaurant.restaurantName}. Book your table now on Restaurento!`} />
-                {restaurant.images?.[0] && (
-                    <>
-                        <meta name="twitter:image" content={restaurant.images[0].url || restaurant.images[0]} />
-                        <meta name="twitter:image:alt" content={`${restaurant.restaurantName} - Restaurento`} />
-                    </>
-                )}
-            </Helmet>
+            <Seo
+                title={`${restaurant.restaurantName || "Restaurant"} - Restaurento`}
+                description={seoDescription}
+                canonical={canonicalUrl}
+                robots="index, follow"
+                ogImage={primaryImage}
+                twitterImage={primaryImage}
+                jsonLd={{
+                    "@context": "https://schema.org",
+                    "@type": "Restaurant",
+                    name: restaurant.restaurantName,
+                    url: canonicalUrl,
+                    description: seoDescription,
+                    ...(primaryImage ? { image: primaryImage } : {}),
+                    ...(restaurant.address ? { address: restaurant.address } : {}),
+                    ...(restaurant.tags?.length ? { servesCuisine: restaurant.tags } : {}),
+                    ...(restaurant.ratingStats?.count > 0
+                        ? {
+                            aggregateRating: {
+                                "@type": "AggregateRating",
+                                ratingValue: restaurant.ratingStats.average,
+                                reviewCount: restaurant.ratingStats.count,
+                            },
+                        }
+                        : {}),
+                }}
+            />
             {/* Mobile Bottom Booking Bar */}
             {isMobile && cartItems.length > 0 && activeTab !== "book-a-seat" && (
                 <motion.div
@@ -469,7 +469,7 @@ const RestaurantDetails = () => {
                 </motion.div>
             )}
 
-            <main className="max-w-7xl mx-auto px-4 md:px-8 py-6">
+            <div className="max-w-7xl mx-auto px-4 md:px-8 py-6">
 
 
 
@@ -1292,7 +1292,7 @@ const RestaurantDetails = () => {
                     </div>
                 </div>
 
-            </main >
+            </div>
 
             {/* Offers Modal */}
             <AnimatePresence>

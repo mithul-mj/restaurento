@@ -32,7 +32,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const EditRestaurant = lazy(() => import("./pages/restaurant/EditRestaurant"));
 const Scanner = lazy(() => import("./pages/restaurant/Scanner"));
 
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { setAuthFailed } from "./redux/slices/authSlice";
 import ProtectedRoutes from "./components/routes/ProtectedRoutes";
 import PublicRoutes from "./components/routes/PublicRoutes";
@@ -77,7 +77,6 @@ const PaymentFailed = lazy(() => import("./pages/user/PaymentFailed"));
 
 function App() {
   const dispatch = useDispatch();
-  const { isInitializing } = useSelector((state) => state.auth);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
   useEffect(() => {
@@ -96,7 +95,6 @@ function App() {
         else if (window.location.pathname.startsWith("/restaurant"))
           role = "RESTAURANT";
 
-        console.log("App.jsx: Refreshing token for role:", role);
         const response = await authService.refreshToken(role);
         if (!response.data.role) {
           throw new Error("Role missing in refresh response");
@@ -117,10 +115,6 @@ function App() {
     };
     initializeAuth();
   }, [dispatch]);
-
-  if (isInitializing) {
-    return <PageLoader />;
-  }
 
   return (
     <Router>
