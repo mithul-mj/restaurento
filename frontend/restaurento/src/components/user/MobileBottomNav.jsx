@@ -4,30 +4,32 @@ import { useSelector } from "react-redux";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 
+const NAV_ITEMS = [
+    { to: "/", icon: Home, label: "Home" },
+    { to: "/my-bookings", icon: Calendar, label: "Bookings" },
+    { to: "/my-wallet", icon: Wallet, label: "Wallet" },
+    { to: "/wishlist", icon: Heart, label: "Wishlist" },
+    { to: "/profile", icon: User, label: "Profile" },
+];
+
 const MobileBottomNav = () => {
     const { user } = useSelector((state) => state.auth);
     const location = useLocation();
     const [activeIndex, setActiveIndex] = useState(0);
 
-    if (!user) return null;
-
-    const navItems = [
-        { to: "/", icon: Home, label: "Home" },
-        { to: "/my-bookings", icon: Calendar, label: "Bookings" },
-        { to: "/my-wallet", icon: Wallet, label: "Wallet" },
-        { to: "/wishlist", icon: Heart, label: "Wishlist" },
-        { to: "/profile", icon: User, label: "Profile" },
-    ];
-
     useEffect(() => {
         // Find active index with sub-route support
-        const index = navItems.findIndex(item => 
+        const index = NAV_ITEMS.findIndex(item => 
             item.to === "/" 
                 ? location.pathname === "/" 
                 : location.pathname.startsWith(item.to)
         );
         if (index !== -1) setActiveIndex(index);
     }, [location.pathname]);
+
+    if (!user) return null;
+
+    const navItems = NAV_ITEMS;
 
     return (
         <nav 

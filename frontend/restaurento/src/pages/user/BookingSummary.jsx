@@ -15,6 +15,12 @@ import userService from '../../services/user.service';
 import { loadRazorpayScript } from '../../utils/razorpay';
 import { TAX_RATE, PLATFORM_FEE_RATE, BOOKING_HOLD_TIME_SECONDS } from '../../constants/constants';
 
+const getRemainingSeconds = (holdExpirationTime) => {
+    if (!holdExpirationTime) return BOOKING_HOLD_TIME_SECONDS;
+    const remaining = Math.floor((holdExpirationTime - Date.now()) / 1000);
+    return remaining > 0 ? remaining : 0;
+};
+
 const BookingSummary = () => {
     const location = useLocation();
     const navigate = useNavigate();
@@ -29,14 +35,8 @@ const BookingSummary = () => {
     const [selectedCoupon, setSelectedCoupon] = useState(null);
     const [isCouponsModalOpen, setIsCouponsModalOpen] = useState(false);
 
-    // Calculate remaining hold time (defaults to 5 minutes)
-    const calculateTimeLeft = () => {
-        if (!initialData.holdExpirationTime) return BOOKING_HOLD_TIME_SECONDS;
-        const remaining = Math.floor((initialData.holdExpirationTime - Date.now()) / 1000);
-        return remaining > 0 ? remaining : 0;
-    };
-
-    const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+    const holdExpirationTime = initialData.holdExpirationTime;
+    const [timeLeft, setTimeLeft] = useState(() => getRemainingSeconds(holdExpirationTime));
     const [isBookingConfirmed, setIsBookingConfirmed] = useState(false);
     const skipHoldRelease = useRef(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,8 +47,65 @@ const BookingSummary = () => {
     const user = useSelector((state) => state.auth.user);
 
     useEffect(() => {
+        if (!location.state) return;
         loadRazorpayScript();
-    }, []);
+
+        const loadCoupons = async () => {
+            try {
+                const response = await userService.getAvailableCoupons();
+                if (response?.success) {
+                    setCoupons(response.coupons || []);
+                }
+            } catch (error) {
+                console.error("Failed to load coupons", error);
+            }
+        };
+        loadCoupons();
+
+        const fetchWallet = async () => {
+            try {
+                const response = await userService.getWalletBalance();
+                setWalletBalance(response.walletBalance || 0);
+            } catch (error) {
+                console.error("Failed to fetch wallet:", error);
+            }
+        };
+        fetchWallet();
+    }, [location.state]);
+
+    useEffect(() => {
+        if (!location.state || !restaurant) return;
+
+        const timer = setInterval(() => {
+            setTimeLeft(() => {
+                const currentRemaining = getRemainingSeconds(holdExpirationTime);
+                if (currentRemaining <= 0) {
+                    clearInterval(timer);
+                    showToast("Your reservation hold has expired. Please try booking again.", "error");
+                    navigate(`/restaurants/${restaurant._id}`, { replace: true });
+                    return 0;
+                }
+                return currentRemaining;
+            });
+        }, 1000);
+
+        return () => {
+            clearInterval(timer);
+
+            // Release hold only on actual navigation (skips React StrictMode double mounts)
+            const isAuthenticUnmount = window.location.pathname !== '/booking-summary';
+
+            if (!skipHoldRelease.current && !isBookingConfirmed && socket && user && isAuthenticUnmount) {
+                socket.emit("release_hold", {
+                    restaurantId: restaurant._id,
+                    date: date,
+                    slotMinutes: timeSlotMinutes,
+                    seats: partySize,
+                    userId: user._id || user.id
+                });
+            }
+        };
+    }, [location.state, restaurant, navigate, isBookingConfirmed, socket, user, date, timeSlot, partySize, timeSlotMinutes, holdExpirationTime]);
 
     const cartItems = Object.entries(cart).map(([id, item]) => {
         const dbDish = initialData.restaurant?.menuItems?.find(m => m._id?.toString() === id?.toString());
@@ -124,6 +181,7 @@ const BookingSummary = () => {
                     description: "Table Booking Confirm",
                     order_id: order.id,
                     handler: async function (rzpResponse) {
+                        let verifiedBookingId = bookingId;
                         try {
                             const verifyRes = await userService.verifyRazorpayPayment({
                                 razorpay_order_id: rzpResponse.razorpay_order_id,
@@ -133,7 +191,7 @@ const BookingSummary = () => {
 
                             if (verifyRes.success) {
                                 setIsBookingConfirmed(true);
-                                const verifiedBookingId = verifyRes.bookingId || verifyRes.booking?._id || verifyRes.booking?.id || bookingId;
+                                verifiedBookingId = verifyRes.bookingId || verifyRes.booking?._id || verifyRes.booking?.id || bookingId;
 
                                 if (!verifiedBookingId) {
                                     console.error("Payment redirection error: ID missing", verifyRes);
@@ -253,66 +311,6 @@ const BookingSummary = () => {
     const totalAmount = subtotal + tax + platformFee - amountSaved - offerDiscount;
     const walletAmountToUse = useWallet ? Math.min(walletBalance, totalAmount) : 0;
     const finalPayable = Math.max(0, totalAmount - walletAmountToUse);
-
-    useEffect(() => {
-        const loadCoupons = async () => {
-            try {
-                const response = await userService.getAvailableCoupons();
-                if (response?.success) {
-                    setCoupons(response.coupons || []);
-                }
-            } catch (error) {
-                console.error("Failed to load coupons", error);
-            }
-        };
-        loadCoupons();
-    }, []);
-
-    useEffect(() => {
-        const fetchWallet = async () => {
-            try {
-                const response = await userService.getWalletBalance();
-                setWalletBalance(response.walletBalance || 0);
-            } catch (error) {
-                console.error("Failed to fetch wallet:", error);
-            }
-        };
-        fetchWallet();
-    }, []);
-
-    useEffect(() => {
-        if (!restaurant) return;
-
-        const timer = setInterval(() => {
-            setTimeLeft(() => {
-                const currentRemaining = calculateTimeLeft();
-                if (currentRemaining <= 0) {
-                    clearInterval(timer);
-                    showToast("Your reservation hold has expired. Please try booking again.", "error");
-                    navigate(`/restaurants/${restaurant._id}`, { replace: true });
-                    return 0;
-                }
-                return currentRemaining;
-            });
-        }, 1000);
-
-        return () => {
-            clearInterval(timer);
-
-            // Release hold only on actual navigation (skips React StrictMode double mounts)
-            const isAuthenticUnmount = window.location.pathname !== '/booking-summary';
-
-            if (!skipHoldRelease.current && !isBookingConfirmed && socket && user && isAuthenticUnmount) {
-                socket.emit("release_hold", {
-                    restaurantId: restaurant._id,
-                    date: date,
-                    slotMinutes: timeSlotMinutes,
-                    seats: partySize,
-                    userId: user._id || user.id
-                });
-            }
-        };
-    }, [restaurant, navigate, isBookingConfirmed, socket, user, date, timeSlot, partySize, initialData.timeSlotMinutes]);
 
     const handleRemoveItem = (itemId) => {
         setCart(prev => {
